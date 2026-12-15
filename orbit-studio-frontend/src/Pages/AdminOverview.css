@@ -1,0 +1,62 @@
+.admin-overview-priority > h2 {
+    margin-bottom: 0.85rem;
+}
+
+.admin-overview-priority-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+}
+
+.admin-overview-card {
+    display: grid;
+    min-width: 0;
+    gap: 0.7rem;
+    padding: 1.15rem;
+    border: 1px solid #cfdcd1;
+    border-radius: 0.85rem;
+    background: #fffdf8;
+    color: #183a30;
+    text-decoration: none;
+    transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.admin-overview-card:hover,
+.admin-overview-card:focus-visible {
+    border-color: #789586;
+    background: #eef3eb;
+}
+
+.admin-overview-card-label,
+.admin-overview-card-detail {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.admin-overview-card-label {
+    font-size: 0.93rem;
+    font-weight: 750;
+}
+
+.admin-overview-card-detail {
+    justify-content: space-between;
+    color: #466358;
+    font-size: 0.83rem;
+    line-height: 1.4;
+}
+
+.admin-overview-card :is(svg, strong) {
+    flex: none;
+}
+
+.admin-overview-card strong {
+    font: 400 2.6rem/1 var(--font-display);
+}
+
+@media (max-width: 58rem) {
+    .admin-overview-priority-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -1,0 +1,107 @@
+@media (prefers-reduced-motion: no-preference) {
+    .reference-home {
+        --home-motion-ease: cubic-bezier(0.2, 0.78, 0.24, 1);
+    }
+
+    .reference-home .ref-hero-content > * {
+        animation: home-copy-arrive 760ms var(--home-motion-ease) var(--reveal-delay, 0ms) both;
+    }
+
+    .reference-home :is(.ref-hero-title, .ref-intro-copy > :nth-child(2)) {
+        --reveal-delay: 85ms;
+    }
+
+    .reference-home :is(.ref-hero-description, .ref-intro-copy > :nth-child(3)) {
+        --reveal-delay: 170ms;
+    }
+
+    .reference-home .ref-intro-copy > :nth-child(4) {
+        --reveal-delay: 240ms;
+    }
+
+    .reference-home .ref-intro-copy > :nth-child(5) {
+        --reveal-delay: 300ms;
+    }
+
+    .reference-home.reveal-ready .ref-fit-lines[data-reveal] {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+
+    .reference-home.reveal-ready .ref-fit-line i::after {
+        transform-origin: left;
+        transition: transform 900ms var(--home-motion-ease);
+    }
+
+    .reference-home.reveal-ready .ref-fit-lines:not(.is-visible) i::after {
+        transform: scaleX(0);
+    }
+
+    .reference-home.reveal-ready .ref-fit-line:nth-child(2) i::after {
+        transition-delay: 100ms;
+    }
+
+    .reference-home.reveal-ready .ref-fit-line:nth-child(3) i::after {
+        transition-delay: 200ms;
+    }
+
+    .reference-home .ref-facility-panels > [role="tabpanel"]:not([hidden]) {
+        animation: home-facilities-arrive 380ms var(--home-motion-ease) both;
+    }
+
+    @keyframes home-copy-arrive {
+        from { opacity: 0; transform: translateY(1.25rem); }
+        to { opacity: 1; transform: none; }
+    }
+
+    @keyframes home-facilities-arrive {
+        from { opacity: 0.45; transform: translateY(0.35rem); }
+        to { opacity: 1; transform: none; }
+    }
+}
+
+@supports (animation-timeline: view()) {
+    @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+        .reference-home .ref-opening {
+            overflow: clip;
+            view-timeline-name: --home-opening;
+        }
+
+        .reference-home .ref-opening-carousel {
+            animation: home-opening-depth linear both;
+            animation-timeline: --home-opening;
+            animation-range: exit;
+        }
+
+        .reference-home .ref-signature-photo {
+            view-timeline-name: --home-lobby;
+        }
+
+        .reference-home .ref-facts {
+            view-timeline-name: --home-facts;
+        }
+
+        .reference-home :is(.ref-signature-photo img, .ref-facts-photo) {
+            animation: home-photo-depth linear both;
+        }
+
+        .reference-home .ref-signature-photo img {
+            animation-timeline: --home-lobby;
+        }
+
+        .reference-home .ref-facts-photo {
+            animation-timeline: --home-facts;
+        }
+    }
+}
+
+@keyframes home-opening-depth {
+    from { transform: none; }
+    to { transform: translateY(3.5%) scale(1.1); }
+}
+
+@keyframes home-photo-depth {
+    from { transform: translateY(-2%) scale(1.06); }
+    to { transform: translateY(2%) scale(1.06); }
+}

@@ -1,0 +1,329 @@
+.plans-page {
+    --plan-rule: #d4ded6;
+    --plan-copy: #465950;
+    background: var(--color-paper);
+}
+
+.plans-banner {
+    height: clamp(16rem, 31vw, 34rem);
+    overflow: hidden;
+    background: var(--color-sage);
+}
+
+.plans-banner > img,
+.plans-grid-card-photo > img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.plans-banner > img {
+    object-position: center 43%;
+}
+
+.plans-overview .plans-banner {
+    height: clamp(19rem, 63svh, 43rem);
+}
+
+.plans-overview .plans-banner > img {
+    object-position: 67% 43%;
+}
+
+.plans-index {
+    width: min(100% - clamp(2rem, 5vw, 6rem), 108rem);
+    margin-inline: auto;
+    padding-block: clamp(2.75rem, 5.5vw, 5rem);
+}
+
+.plans-intro {
+    max-width: 49rem;
+    margin: 0 auto clamp(2.25rem, 4.6vw, 4rem);
+    text-align: center;
+}
+
+.plans-page h1 {
+    color: var(--color-forest-dark);
+    font-family: var(--font-display);
+    font-size: clamp(2.85rem, 6vw, 5rem);
+    font-weight: 400;
+    line-height: 1.06;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+}
+
+.plans-intro h1 {
+    color: #80533e;
+    font: 800 0.85rem / 1.4 var(--font-sans);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.plans-intro p {
+    margin-top: 0.85rem;
+    color: var(--color-forest-dark);
+    font: 400 clamp(2rem, 4.3vw, 3.75rem) / 1.1 var(--font-display);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+}
+
+.plan-detail-description {
+    margin-top: 1rem;
+    color: var(--plan-copy);
+    font-size: clamp(1rem, 1.65vw, 1.2rem);
+    line-height: 1.65;
+}
+
+.plans-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(1rem, 2vw, 1.65rem);
+}
+
+.plans-grid-card {
+    --plan-tile-padding: clamp(1rem, 2.3vw, 2rem);
+    --plan-tile-photo-height: clamp(7rem, 11vw, 10.5rem);
+    --plan-tile-photo-width: min(51%, 11.75rem);
+    --plan-tile-preview: var(--plan-tile-padding) var(--plan-tile-padding)
+        calc(100% - var(--plan-tile-padding) - var(--plan-tile-photo-height))
+        calc(100% - var(--plan-tile-padding) - var(--plan-tile-photo-width));
+    position: relative;
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    overflow: hidden;
+    isolation: isolate;
+    border: 1px solid var(--plan-rule);
+    border-radius: 0.9rem;
+    padding: calc(var(--plan-tile-padding) + var(--plan-tile-photo-height) + 1.5rem) var(--plan-tile-padding) var(--plan-tile-padding);
+    color: var(--plan-tile-ink, var(--color-forest-dark));
+    background: var(--plan-tile-background, white);
+    text-decoration: none;
+    transition: background-color 180ms ease, color 180ms ease;
+}
+
+.plans-grid-card-photo {
+    position: absolute;
+    z-index: -1;
+    inset: var(--plan-tile-photo-inset, var(--plan-tile-preview));
+    overflow: hidden;
+    border-radius: var(--plan-tile-radius, 0.75rem 2.65rem 0.75rem 1.75rem);
+    background: var(--color-sage-light);
+    transition: all 0.60s linear 0ms;
+}
+
+.plans-grid-card-photo::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(155deg, rgb(14 36 29 / 0.16), rgb(14 36 29 / 0.81) 54%, #0e241d);
+    content: '';
+    opacity: var(--plan-tile-shade, 0);
+    transition: opacity 380ms ease;
+}
+
+.plans-grid-card-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.plans-grid-card-content h2 {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.1vw, 1.95rem);
+    font-weight: 400;
+    line-height: 1.18;
+    text-wrap: pretty;
+}
+
+.plans-grid-card-content p {
+    margin-block: 0.55rem 1rem;
+    color: var(--plan-tile-ink, var(--plan-copy));
+    line-height: 1.55;
+}
+
+.plans-grid-card-action {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: auto;
+    border-top: 1px solid var(--plan-tile-action-line, var(--plan-rule));
+    padding-top: 0.6rem;
+    font-size: 0.925rem;
+    font-weight: 800;
+}
+
+.plans-grid-card:focus-visible {
+    --plan-tile-photo-inset: 0;
+    --plan-tile-radius: 0;
+    --plan-tile-shade: 1;
+    --plan-tile-ink: var(--color-paper);
+    --plan-tile-background: var(--color-forest-dark);
+    --plan-tile-action-line: rgb(255 253 248 / 0.45);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .plans-grid-card:hover {
+        --plan-tile-photo-inset: 0;
+        --plan-tile-radius: 0;
+        --plan-tile-shade: 1;
+        --plan-tile-ink: var(--color-paper);
+        --plan-tile-background: var(--color-forest-dark);
+        --plan-tile-action-line: rgb(255 253 248 / 0.45);
+    }
+}
+
+.plans-photo-note {
+    margin-top: 1.4rem;
+    color: var(--plan-copy);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.plan-detail-banner {
+    height: clamp(15rem, 29vw, 30rem);
+}
+
+.plan-detail-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 19rem);
+    align-items: start;
+    gap: clamp(2.25rem, 7vw, 6rem);
+    padding-block: clamp(2.4rem, 5.6vw, 5.5rem);
+}
+
+.plan-detail-layout h1 {
+    text-wrap: pretty;
+}
+
+.plan-back-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.85rem;
+    color: var(--color-forest);
+    font-size: 0.9375rem;
+    font-weight: 750;
+    text-decoration: underline;
+    text-underline-offset: 0.22em;
+}
+
+.plan-detail-description {
+    max-width: 54ch;
+}
+
+.plan-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.6rem;
+}
+
+.plan-use-cases {
+    max-width: 44rem;
+    margin-top: clamp(1.75rem, 4vw, 3rem);
+    border-radius: 0.7rem;
+    padding: clamp(1.2rem, 3vw, 2rem);
+    background: var(--color-sage-light);
+}
+
+.plan-use-cases h2,
+.plan-side-nav h2 {
+    color: var(--color-forest-dark);
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 400;
+}
+
+.plan-use-cases ul {
+    display: grid;
+    gap: 0.65rem;
+    margin-top: 0.85rem;
+}
+
+.plan-use-cases li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.7rem;
+    color: var(--plan-copy);
+}
+
+.plan-use-cases li svg {
+    flex-shrink: 0;
+    align-self: center;
+    color: var(--color-forest);
+}
+
+.plan-side-nav {
+    border: 1px solid var(--plan-rule);
+    border-radius: 0.7rem;
+    padding: clamp(1rem, 2vw, 1.5rem);
+    background: white;
+}
+
+.plan-side-nav ul {
+    margin-top: 0.8rem;
+}
+
+.plan-side-nav li + li {
+    border-top: 1px solid var(--plan-rule);
+}
+
+.plan-side-nav a {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.55rem 0.65rem;
+    color: var(--color-forest-dark);
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    text-decoration: none;
+}
+
+.plan-side-nav a:hover,
+.plan-side-nav a[aria-current="page"] {
+    background: var(--color-sage-light);
+    font-weight: 750;
+}
+
+.plan-side-nav a svg {
+    flex-shrink: 0;
+}
+
+@media (max-width: 69.99rem) {
+    .plans-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 47.99rem) {
+    .plan-detail-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 39.99rem) {
+    .plans-overview .plans-banner {
+        height: clamp(15rem, 55vw, 20rem);
+    }
+
+    .plans-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .plans-grid-card {
+        --plan-tile-photo-width: min(45%, 11.75rem);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .plans-grid-card,
+    .plans-grid-card-photo,
+    .plans-grid-card-photo::after {
+        transition: none;
+    }
+}

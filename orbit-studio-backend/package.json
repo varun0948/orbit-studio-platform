@@ -1,0 +1,32 @@
+{
+  "name": "orbit-studio-backend",
+  "version": "1.0.0",
+  "description": "PostgreSQL API for Orbit Studio",
+  "main": "src/app.js",
+  "scripts": {
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 test/*.test.js",
+    "dev": "node --env-file=.env --watch src/server.js",
+    "start": "node src/server.js",
+    "migrate": "node --env-file-if-exists=.env src/migrate.js",
+    "seed": "node --env-file-if-exists=.env src/seed.js",
+    "seed:ahmedabad": "node --env-file-if-exists=.env src/seedAhmedabad.js",
+    "worker": "node --env-file-if-exists=.env src/worker.js",
+    "mail:local": "node --env-file-if-exists=.env src/localMail.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "argon2": "^0.45.2",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^1.72.0",
+    "mongoose": "^9.13.1",
+    "nodemailer": "^10.6.6",
+    "pg": "^8.23.1",
+    "validator": "^13.15.35"
+  },
+  "type": "module"
+}

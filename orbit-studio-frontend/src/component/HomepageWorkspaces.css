@@ -1,0 +1,371 @@
+.home-workspaces {
+    padding-block: clamp(3rem, 6vw, 6rem);
+    border-block: 1px solid #e3e7dd;
+    background: linear-gradient(180deg, #edf2e9, #f9f6ef 40rem, #fcfaf5);
+    color: var(--color-forest-dark);
+}
+
+.home-workspaces .home-workspace-shell {
+    width: min(100% - 5rem, 87rem);
+}
+
+.home-workspace-heading,
+.home-workspace-index-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+}
+
+.home-workspace-heading {
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.home-workspace-heading h2 {
+    margin: 0.55rem 0 0;
+    font: 400 clamp(2.65rem, 5.25vw, 5.2rem)/1.02 var(--font-display);
+    letter-spacing: -0.043em;
+    text-wrap: balance;
+}
+
+.home-workspace-intro {
+    max-width: 36rem;
+    margin: 0.85rem 0 0;
+    color: #425d51;
+    font-size: clamp(0.98rem, 1.35vw, 1.14rem);
+    line-height: 1.6;
+}
+
+.home-workspace-heading > a {
+    flex: none;
+    background: #fffdf8;
+}
+
+.home-plan-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-auto-rows: minmax(12.25rem, 1fr);
+    gap: clamp(0.65rem, 1.5vw, 1.25rem);
+}
+
+.home-plan-card {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+    overflow: hidden;
+    border: 1px solid #d8e1d6;
+    border-radius: 0.95rem;
+    background: #e0eadd;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 600ms ease, box-shadow 600ms ease;
+}
+
+.home-plan-card--meeting_room {
+    border-color: #eadbd1;
+    background: #f4e6dc;
+}
+
+.home-plan-card--private_cabin {
+    position: relative;
+    isolation: isolate;
+    grid-template-columns: minmax(0, 1fr);
+    grid-row: span 2;
+    align-items: end;
+    border-color: #28443a;
+    background: #203d32;
+    color: #fffdf8;
+}
+
+.home-plan-card-photo,
+.home-workspace-card-photo {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: #d2dfd4;
+}
+
+.home-plan-card--private_cabin .home-plan-card-photo {
+    position: absolute;
+    z-index: -2;
+    inset: 0;
+}
+
+.home-plan-card--private_cabin::before {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: linear-gradient(0deg, rgb(9 24 19 / 0.94), rgb(9 24 19 / 0.52) 34%, transparent 75%);
+    content: '';
+}
+
+.home-plan-card-photo img,
+.home-workspace-card-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 600ms cubic-bezier(0.2, 0.65, 0.3, 1);
+}
+
+.home-plan-card-photo img {
+    position: absolute;
+    inset: 0;
+}
+
+.home-plan-card--private_cabin img {
+    object-position: center 58%;
+}
+
+.home-plan-card-copy,
+.home-workspace-card-copy {
+    display: flex;
+    min-width: 0;
+    justify-content: space-between;
+    gap: clamp(0.45rem, 1vw, 0.9rem);
+}
+
+.home-plan-card-copy {
+    align-items: end;
+    padding: clamp(0.85rem, 2vw, 1.8rem);
+}
+
+.home-plan-card--private_cabin .home-plan-card-copy {
+    padding: clamp(1.2rem, 3vw, 2.4rem);
+}
+
+.home-plan-card-copy h3 {
+    margin: 0;
+    font: 400 clamp(1.55rem, 2.45vw, 2.55rem)/1.03 var(--font-display);
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+}
+
+.home-plan-card--private_cabin h3 {
+    font-size: clamp(2rem, 3.6vw, 3.8rem);
+}
+
+.home-plan-card-copy p {
+    max-width: 27ch;
+    margin: 0.52rem 0 0;
+    color: #36554a;
+    font-size: clamp(0.82rem, 1vw, 1rem);
+    line-height: 1.48;
+}
+
+.home-plan-card--private_cabin p {
+    color: #e8f0e8;
+}
+
+.home-workspace-arrow {
+    display: grid;
+    width: 2.6rem;
+    height: 2.6rem;
+    flex: none;
+    place-items: center;
+    border: 1px solid #bacec0;
+    border-radius: 50%;
+    background: #fffdf8;
+    color: var(--color-forest-dark);
+    transition: background-color 600ms ease, color 600ms ease, border-color 600ms ease;
+}
+
+.home-plan-card--private_cabin .home-workspace-arrow {
+    border-color: #fffdf8;
+}
+
+.home-workspace-index {
+    margin-top: clamp(2.75rem, 5vw, 4.5rem);
+}
+
+.home-workspace-index-heading {
+    margin-bottom: 1rem;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid #d8dfd6;
+}
+
+.home-workspace-index-heading h3 {
+    margin: 0;
+    font: 400 clamp(1.85rem, 3.3vw, 3rem)/1.1 var(--font-display);
+    letter-spacing: -0.025em;
+}
+
+.home-workspace-index-heading > a {
+    display: inline-flex;
+    min-height: 2.75rem;
+    flex: none;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--color-forest);
+    font-size: 0.9rem;
+    font-weight: 750;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+}
+
+.home-workspace-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(0.65rem, 1.35vw, 1rem);
+}
+
+.home-workspace-item {
+    min-width: 0;
+}
+
+.home-workspace-card {
+    display: grid;
+    height: 100%;
+    min-height: 8.8rem;
+    grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+    overflow: hidden;
+    border: 1px solid #dde3d9;
+    border-radius: 0.82rem;
+    background: #fffdf8;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 600ms ease, box-shadow 600ms ease;
+}
+
+.home-workspace-card-photo .workspace-image {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    aspect-ratio: auto;
+}
+
+.home-workspace-card-photo figcaption {
+    inset: auto 0.25rem 0.25rem;
+    max-width: calc(100% - 0.5rem);
+    padding: 0.22rem 0.3rem;
+    font-size: 0.67rem;
+    line-height: 1.25;
+}
+
+.home-workspace-card-copy {
+    align-items: center;
+    padding: clamp(0.75rem, 1.5vw, 1.25rem);
+}
+
+.home-workspace-card-copy h4 {
+    margin: 0;
+    font: 400 clamp(1.15rem, 2.15vw, 1.75rem)/1.11 var(--font-display);
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+}
+
+.home-workspace-card-copy p {
+    display: flex;
+    align-items: baseline;
+    gap: 0.28rem;
+    margin: 0.4rem 0 0;
+    color: #475f55;
+    font-size: 0.86rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.home-workspace-card-copy p svg {
+    flex: none;
+    align-self: start;
+}
+
+.home-workspace-card .home-workspace-arrow {
+    width: 2.2rem;
+    height: 2.2rem;
+    background: #ecf2ea;
+}
+
+.home-workspaces a:focus-visible {
+    outline: 2px solid #93533e;
+    outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .home-workspaces :is(.home-plan-card, .home-workspace-card):hover {
+        border-color: #8fa89b;
+        box-shadow: 0 0.75rem 1.9rem -1.45rem rgb(23 54 47 / 0.58);
+    }
+
+    .home-workspaces :is(.home-plan-card, .home-workspace-card):hover img {
+        transform: scale(1.045);
+    }
+
+    .home-workspaces :is(.home-plan-card, .home-workspace-card):hover .home-workspace-arrow {
+        border-color: var(--color-forest);
+        background: var(--color-forest);
+        color: #fffdf8;
+    }
+}
+
+@media (max-width: 63.99rem) {
+    .home-workspaces .home-workspace-shell {
+        width: calc(100% - 3rem);
+    }
+
+    .home-plan-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: auto;
+    }
+
+    .home-plan-card {
+        min-height: 11rem;
+    }
+
+    .home-plan-card--private_cabin {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        min-height: clamp(19rem, 49vw, 27rem);
+    }
+}
+
+@media (max-width: 47.99rem) {
+    .home-workspace-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 39.99rem) {
+    .home-workspaces .home-workspace-shell {
+        width: calc(100% - 2rem);
+    }
+
+    .home-workspace-heading {
+        flex-direction: column;
+        align-items: start;
+    }
+
+    .home-plan-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .home-plan-card {
+        min-height: 8.5rem;
+    }
+
+    .home-plan-card--private_cabin {
+        min-height: 17rem;
+    }
+
+    .home-workspace-index-heading {
+        align-items: start;
+        flex-direction: column;
+        gap: 0.1rem;
+        padding-bottom: 0.3rem;
+    }
+
+    .home-workspace-card {
+        min-height: 6.85rem;
+    }
+
+    .home-workspace-card-copy p {
+        font-size: 0.78rem;
+    }
+
+    .home-workspace-card .home-workspace-arrow {
+        width: 1.9rem;
+        height: 1.9rem;
+    }
+}
