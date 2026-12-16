@@ -3,6 +3,7 @@ export function normalizedRole(role) {
 }
 
 export const adminDashboardPath = '/admin/dashboard';
+export const ownerDashboardPath = '/owner/dashboard';
 
 export function workspacePath({id, slug}) {
     return '/workspaces/' + encodeURIComponent(slug || id);
@@ -17,7 +18,7 @@ export function dashboardPathFor(user) {
     const role = normalizedRole(user?.role);
 
     if (role === 'admin') return adminDashboardPath;
-    if (role === 'owner') return '/owner';
+    if (role === 'owner') return ownerDashboardPath;
     return '/account';
 }
 
@@ -30,7 +31,7 @@ export function safeReturnTo(value, fallback = '/account') {
         const url = new URL(value, window.location.origin);
 
         if (url.origin !== window.location.origin) return fallback;
-        if (['/login', '/register', '/admin/login', '/owner/login', '/verify-email', '/reset-password'].includes(url.pathname.toLowerCase().replace(/\/+$/, ''))) return fallback;
+        if (['/login', '/register', '/admin/login', '/owner/login', '/owner/register', '/verify-email', '/reset-password'].includes(url.pathname.toLowerCase().replace(/\/+$/, ''))) return fallback;
 
         return `${url.pathname}${url.search}${url.hash}`;
     } catch {
@@ -51,10 +52,11 @@ export function safeAdminReturnTo(value) {
 }
 
 export function safeOwnerReturnTo(value) {
-    const path = safeReturnTo(value, '/owner');
+    const path = safeReturnTo(value, ownerDashboardPath);
     const pathname = path.split(/[?#]/, 1)[0];
-    const ownerPage = /^\/owner(?:\/(?:profile|(?:bookings|inquiries)(?:\/[^/]+)?|workspaces(?:\/new|\/[^/]+\/(?:edit|schedule))?))?\/?$/i;
-    return ownerPage.test(pathname) ? path : '/owner';
+    if (/^\/owner\/?$/i.test(pathname)) return ownerDashboardPath + path.slice(pathname.length);
+    const ownerPage = /^\/owner\/(?:dashboard|profile|(?:bookings|inquiries)(?:\/[^/]+)?|workspaces(?:\/new|\/[^/]+\/(?:edit|schedule))?)\/?$/i;
+    return ownerPage.test(pathname) ? path : ownerDashboardPath;
 }
 
 export function accountActivityPath(search) {

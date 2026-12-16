@@ -1,7 +1,7 @@
 import {useEffect, useRef} from 'react';
 import {NavLink} from 'react-router';
 import {useAuth} from '../context/authContext.js';
-import {normalizedRole} from '../lib/routes.js';
+import {normalizedRole, ownerDashboardPath} from '../lib/routes.js';
 
 export function Feedback({mutation}) {
     const ref = useRef(null);
@@ -34,9 +34,9 @@ export function DashboardFrame({eyebrow, title, intro, children, action, admin =
     </main>;
 
     const nav = portal === 'owner'
-        ? [['/owner','Overview'],['/owner/workspaces','My spaces'],['/owner/bookings','Booking requests'],['/owner/inquiries','Inquiries'],['/owner/profile','Profile & preferences']]
+        ? [[ownerDashboardPath,'Overview'],['/owner/workspaces','My spaces'],['/owner/bookings','Booking requests'],['/owner/inquiries','Inquiries'],['/owner/profile','Profile & preferences']]
         : [['/account','Overview'], ...(role !== 'admin' ? [['/account/bookings','My bookings']] : []),
-            ['/account/profile','Profile & preferences'], ...(role === 'owner' ? [['/owner','Manage my spaces']] : [])];
+            ['/account/profile','Profile & preferences'], ...(role === 'owner' ? [[ownerDashboardPath,'Manage my spaces']] : [])];
     return <main id="main-content" className="dashboard-page">
         <div className="dashboard-bar"><nav className="page-wrap dashboard-navigation" aria-label="Account and workspace navigation">
             {nav.map(([to,label]) => <NavLink key={to} to={to} end className={({isActive}) => isActive ? 'active' : ''}>{label}</NavLink>)}

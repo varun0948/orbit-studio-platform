@@ -1,7 +1,7 @@
 import {lazy, Suspense} from 'react';
 import {BrowserRouter, Navigate, Outlet, Route, Routes, useLocation} from 'react-router';
 import AuthProvider from './context/AuthProvider.jsx';
-import {accountActivityPath, adminDashboardPath} from './lib/routes.js';
+import {accountActivityPath, adminDashboardPath, ownerDashboardPath} from './lib/routes.js';
 import AppShell from './component/AppShell.jsx';
 import AdminShell from './component/AdminShell.jsx';
 import {GuestOnlyRoute, ProtectedRoute} from './component/RouteStates.jsx';
@@ -60,15 +60,9 @@ function LegacyDashboardRedirect() {
     return <Navigate to={{pathname: accountPath, search, hash}} replace/>;
 }
 
-function AdminIndexRedirect() {
+function DashboardRedirect({path}) {
     const {search, hash} = useLocation();
-    return <Navigate to={{pathname: adminDashboardPath, search, hash}} replace/>;
-}
-
-function LegacyAdminLoginRedirect() {
-    const {search, state} = useLocation();
-    const from = state?.from ?? new URLSearchParams(search).get('returnTo');
-    return <Navigate to="/login" replace state={{portal: 'admin', from}}/>;
+    return <Navigate to={{pathname: path, search, hash}} replace/>;
 }
 
 function NavigationScroll() {
@@ -86,10 +80,10 @@ export default function App() {
                 <Route path="/dashboard/inquiries/*" element={<LegacyDashboardRedirect/>}/>
                 <Route path="/verify-email" element={<Suspense fallback={<RouteLoading/>}><AccountEmail/></Suspense>}/>
                 <Route path="/reset-password" element={<Suspense fallback={<RouteLoading/>}><AccountEmail reset/></Suspense>}/>
-                <Route path="/admin/login" element={<LegacyAdminLoginRedirect/>}/>
                 <Route element={<AuthProvider portal="admin" key="admin"><Outlet/></AuthProvider>}>
-                    <Route path="/admin" element={<AdminIndexRedirect/>}/>
-                    <Route element={<ProtectedRoute roles={['admin']} logoutPath="/login"/>}>
+                    <Route path="/admin/login" element={<Suspense fallback={<RouteLoading/>}><Login portal="admin"/></Suspense>}/>
+                    <Route path="/admin" element={<DashboardRedirect path={adminDashboardPath}/>}/>
+                    <Route element={<ProtectedRoute roles={['admin']} loginPath="/admin/login" logoutPath="/admin/login"/>}>
                         <Route element={<AdminShell routeFallback={<RouteLoading/>}/>}>
                             <Route path={adminDashboardPath} element={<AdminDashboard/>}/>
                             <Route path="/admin/live-workspaces" element={<AdminLiveWorkspaces/>}/>
@@ -102,9 +96,10 @@ export default function App() {
                     </Route>
                 </Route>
                 <Route element={<AuthProvider portal="owner" key="owner"><AppShell routeFallback={<RouteLoading/>}/></AuthProvider>}>
-                    <Route path="/owner/login" element={<Login owner/>}/>
+                    <Route path="/owner/login" element={<Login portal="owner"/>}/>
+                    <Route path="/owner" element={<DashboardRedirect path={ownerDashboardPath}/>}/>
                     <Route element={<ProtectedRoute roles={['owner']} loginPath="/owner/login" logoutPath="/owner/login"/>}>
-                        <Route path="/owner" element={<OwnerDashboard/>}/>
+                        <Route path={ownerDashboardPath} element={<OwnerDashboard/>}/>
                         <Route path="/owner/workspaces" element={<OwnerWorkspaces/>}/>
                         <Route path="/owner/workspaces/new" element={<WorkspaceEditor key="new"/>}/>
                         <Route path="/owner/workspaces/:id/edit" element={<WorkspaceEditor/>}/>
@@ -135,6 +130,9 @@ export default function App() {
                     <Route path="/login" element={<Login/>}/>
                     <Route element={<GuestOnlyRoute/>}>
                         <Route path="/register" element={<Register/>}/>
+                    </Route>
+                    <Route element={<GuestOnlyRoute authenticatedPath="/become-an-owner"/>}>
+                        <Route path="/owner/register" element={<Register owner/>}/>
                     </Route>
 
                     <Route element={<ProtectedRoute roles={['user', 'owner']}/>}>

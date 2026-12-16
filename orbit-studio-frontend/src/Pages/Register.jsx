@@ -49,9 +49,10 @@ function SignupTerms({disabled}) {
     );
 }
 
-export default function Register() {
+export default function Register({owner = false}) {
     const location = useLocation();
-    const authState = {from: location.state?.from ?? new URLSearchParams(location.search).get('returnTo')};
+    const from = owner ? '/become-an-owner' : location.state?.from ?? new URLSearchParams(location.search).get('returnTo');
+    const authState = {from};
     const navigate = useNavigate();
     const {setAuthenticatedUser} = useAuth();
     const [error, setError] = useState('');
@@ -128,12 +129,12 @@ export default function Register() {
     return (
         <main id="main-content" className="auth-page">
             <div className="auth-layout auth-layout-register">
-                <AuthShowcase variant="register"/>
+                <AuthShowcase variant={owner ? 'owner' : 'register'}/>
 
                 <div className="auth-form-panel">
                     <nav className="auth-mode-switch" aria-label="Account access">
-                        <Link to="/login" state={authState}>Sign in</Link>
-                        <Link to="/register" state={authState} aria-current="page">Create account</Link>
+                        <Link to={owner ? '/owner/login' : '/login'} state={authState}>{owner ? 'Owner sign in' : 'Sign in'}</Link>
+                        <Link to={owner ? '/owner/register' : '/register'} state={authState} aria-current="page">Create account</Link>
                     </nav>
 
                     <form
@@ -145,9 +146,11 @@ export default function Register() {
                         onChange={handleChange}
                     >
                         <header>
-                            <p className="eyebrow">Join {brandName}</p>
-                            <h1 id="register-title">Create your account</h1>
-                            <p className="auth-intro">Next, we'll send a verification code to your email.</p>
+                            <p className="eyebrow">{owner ? 'Workspace owners' : 'Join ' + brandName}</p>
+                            <h1 id="register-title">{owner ? 'Create your space owner account' : 'Create your account'}</h1>
+                            <p className="auth-intro">{owner
+                                ? 'Verify your email to start your owner application.'
+                                : "Next, we'll send a verification code to your email."}</p>
                         </header>
 
                         <label className="field-label">
@@ -206,7 +209,7 @@ export default function Register() {
                         </button>
 
                         <p className="auth-footer">
-                            Already have an account? <Link to="/login" state={authState}>Sign in</Link>
+                            Already have an account? <Link to="/login" state={authState}>{owner ? 'Sign in to apply' : 'Sign in'}</Link>
                         </p>
                     </form>
                 </div>

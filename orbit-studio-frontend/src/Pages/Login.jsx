@@ -10,23 +10,29 @@ import AuthShowcase from '../component/AuthShowcase.jsx';
 import {SessionError, SessionPending} from '../component/RouteStates.jsx';
 import './Auth.css';
 
-export default function Login({owner = false}) {
+export default function Login({portal = 'member'}) {
     const location = useLocation();
     const authState = {from: location.state?.from ?? new URLSearchParams(location.search).get('returnTo')};
     const requestedReturn = safeReturnTo(authState.from, '');
-    const admin = !owner && (location.state?.portal === 'admin' || /^\/admin(?:[/?#]|$)/i.test(requestedReturn));
-    const portal = owner ? 'owner' : admin ? 'admin' : 'member';
+    const owner = portal === 'owner';
+    const admin = portal === 'admin';
     const navigate = useNavigate();
     const {user, status, setAuthenticatedUser} = useAuth();
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    if (!admin && status === 'loading') return <SessionPending/>;
-    if (!admin && status === 'error') return <SessionError/>;
+    if (portal === 'member' && (location.state?.portal === 'admin' || /^\/admin(?:[/?#]|$)/i.test(requestedReturn))) {
+        return <Navigate to="/admin/login" state={{from: safeAdminReturnTo(authState.from)}} replace/>;
+    }
+    if (status === 'loading') return <SessionPending/>;
+    if (status === 'error') return <SessionError/>;
+    if (admin && status === 'authenticated' && normalizedRole(user?.role) === 'admin') {
+        return <Navigate to={safeAdminReturnTo(authState.from)} replace/>;
+    }
     if (owner && status === 'authenticated' && normalizedRole(user?.role) === 'owner') {
         return <Navigate to={safeOwnerReturnTo(authState.from)} replace/>;
     }
-    if (!owner && !admin && requestedReturn && status === 'authenticated') {
+    if (portal === 'member' && requestedReturn && status === 'authenticated') {
         return <Navigate to={requestedReturn} replace/>;
     }
 
@@ -54,24 +60,16 @@ export default function Login({owner = false}) {
                 },
             };
             const endpoint = portal === 'member' ? '/api/auth/login' : '/api/auth/' + portal + '/login';
-            const data = await apiRequest(endpoint, credentials).catch(problem => {
-                if (portal !== 'member' || problem.code !== 'ADMIN_PORTAL_REQUIRED') throw problem;
-                return apiRequest('/api/auth/admin/login', credentials);
-            });
+            const data = await apiRequest(endpoint, credentials);
 
             if (!data?.user) {
                 setError('The server returned an unexpected response. Please try again.');
                 return;
             }
 
-            if (normalizedRole(data.user.role) === 'admin') {
-                form.reset();
-                navigate(safeAdminReturnTo(authState.from), {replace: true});
-                return;
-            }
-
-            const destination = owner ? safeOwnerReturnTo(authState.from)
-                : safeReturnTo(authState.from, dashboardPathFor(data.user));
+            const destination = admin ? safeAdminReturnTo(authState.from)
+                : owner ? safeOwnerReturnTo(authState.from)
+                    : safeReturnTo(authState.from, dashboardPathFor(data.user));
             form.reset();
             setAuthenticatedUser(data.user);
             navigate(destination, {replace: true});
@@ -80,8 +78,12 @@ export default function Login({owner = false}) {
                 navigate('/verify-email', {state: {...authState, portal, email: emailField.value}});
                 return;
             }
+            if (portal === 'member' && requestError.code === 'ADMIN_PORTAL_REQUIRED') {
+                navigate('/admin/login', {replace: true, state: {from: safeAdminReturnTo(authState.from), email: emailField.value}});
+                return;
+            }
             if (portal === 'member' && requestError.code === 'OWNER_PORTAL_REQUIRED') {
-                navigate('/owner/login', {replace: true, state: {from: safeOwnerReturnTo(authState.from)}});
+                navigate('/owner/login', {replace: true, state: {from: safeOwnerReturnTo(authState.from), email: emailField.value}});
                 return;
             }
             setError(errorMessage(requestError, 'Unable to complete sign-in. Please try again.'));
@@ -99,9 +101,9 @@ export default function Login({owner = false}) {
                     <nav className="auth-mode-switch" aria-label="Account access">
                         {owner ? <>
                             <Link to="/owner/login" state={authState} aria-current="page">Owner sign in</Link>
-                            <Link to="/login">Member sign in</Link>
+                            <Link to="/owner/register">Owner registration</Link>
                         </> : admin ? <>
-                            <Link to="/login" state={{...authState, portal}} aria-current="page">Admin sign in</Link>
+                            <Link to="/admin/login" state={authState} aria-current="page">Admin sign in</Link>
                             <Link to="/login">Member sign in</Link>
                         </> : <>
                             <Link to="/login" state={authState} aria-current="page">Sign in</Link>

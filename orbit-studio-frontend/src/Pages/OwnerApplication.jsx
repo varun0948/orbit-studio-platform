@@ -163,7 +163,7 @@ export default function OwnerApplication() {
                             <h2 className="mt-3 font-display text-4xl">Start your owner application.</h2>
                             <p className="mt-4 leading-7 text-ink/68">New here? Create an account and verify your email to apply.</p>
                             <div className="mt-6 flex flex-wrap items-center gap-3">
-                                <Link className="button-primary" to="/register" state={{from: '/become-an-owner'}}>
+                                <Link className="button-primary" to="/owner/register">
                                     Create an account <ArrowRight size={17} aria-hidden="true"/>
                                 </Link>
                                 <Link className="button-secondary" to="/login" state={{from: '/become-an-owner'}}>
@@ -179,7 +179,7 @@ export default function OwnerApplication() {
                             <p className="eyebrow mt-6">Owner access active</p>
                             <h2 className="mt-3 font-display text-4xl">You’re already verified.</h2>
                             <p className="mt-4 leading-7 text-ink/68">Open the owner dashboard to continue managing your workspaces on {brandName}.</p>
-                            <Link className="button-primary mt-6" to="/owner">Open owner dashboard</Link>
+                            <Link className="button-primary mt-6" to="/owner/dashboard">Open owner dashboard</Link>
                         </div>
                     )}
 

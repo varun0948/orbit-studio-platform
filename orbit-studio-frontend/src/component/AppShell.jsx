@@ -3,7 +3,7 @@ import {Building2, LogOut, Mail, Menu, Phone, X} from 'lucide-react';
 import {Link, NavLink, Outlet, useLocation, useNavigate} from 'react-router';
 import {useAuth} from '../context/authContext.js';
 import {prepareSkipTarget} from '../hooks/useNavigationScroll.js';
-import {normalizedRole} from '../lib/routes.js';
+import {normalizedRole, ownerDashboardPath} from '../lib/routes.js';
 import {brandName} from '../lib/siteDetails.js';
 import {launchLocations, workspaceLocationPath} from '../lib/workspaceLocations.js';
 import NavDropdown from './NavDropdown.jsx';
@@ -167,7 +167,7 @@ export default function AppShell({routeFallback}) {
 
                         {status === 'authenticated' && user && (
                             <>
-                                {role === 'owner' && <NavLink to="/owner" className={navClassName}>Manage spaces</NavLink>}
+                                {role === 'owner' && <NavLink to={ownerDashboardPath} className={navClassName}>Manage spaces</NavLink>}
                                 <NavLink to={ownerPortal ? '/owner/profile' : '/account'} className={navClassName}>
                                     Account
                                 </NavLink>

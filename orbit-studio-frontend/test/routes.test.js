@@ -9,7 +9,7 @@ test('tour return paths preserve their selection and query', () => {
     assert.equal(safeReturnTo('/request-tour?workspaceId=42&type=general'), '/request-tour?workspaceId=42&type=general');
 });
 test('external destinations and auth redirect loops fall back safely', () => {
-    for (const path of ['https://example.com', '//example.com', '/\\example.com', '/login', '/register/?returnTo=/login', '/login///', '/VERIFY-EMAIL/#token=example', '/reset-password#token=example']) {
+    for (const path of ['https://example.com', '//example.com', '/\\example.com', '/login', '/register/?returnTo=/login', '/owner/register?returnTo=/owner', '/login///', '/VERIFY-EMAIL/#token=example', '/reset-password#token=example']) {
         assert.equal(safeReturnTo(path, '/owner'), '/owner', path);
     }
 });
@@ -31,14 +31,16 @@ test('owner sign-in resumes owner pages and filters unrelated paths and loops', 
     assert.equal(safeOwnerReturnTo('/owner/bookings/42?view=full'), '/owner/bookings/42?view=full');
     assert.equal(safeOwnerReturnTo('/owner/inquiries/42#reply'), '/owner/inquiries/42#reply');
     assert.equal(safeOwnerReturnTo('/owner/profile'), '/owner/profile');
-    for (const path of ['/OWNER/LOGIN/', '/admin/dashboard', '/account', '/owner/bookings/42/edit', '/ownership', '//example.com/owner']) {
-        assert.equal(safeOwnerReturnTo(path), '/owner');
+    assert.equal(safeOwnerReturnTo('/owner/dashboard?tab=overview'), '/owner/dashboard?tab=overview');
+    assert.equal(safeOwnerReturnTo('/OWNER/?source=bookmark#overview'), '/owner/dashboard?source=bookmark#overview');
+    for (const path of ['/OWNER/LOGIN/', '/owner/register', '/admin/dashboard', '/account', '/owner/bookings/42/edit', '/ownership', '//example.com/owner']) {
+        assert.equal(safeOwnerReturnTo(path), '/owner/dashboard');
     }
 });
 
 test('members land in Account, owners in management, and admins in Dashboard', () => {
     assert.equal(dashboardPathFor({role: 'user'}), '/account');
-    assert.equal(dashboardPathFor({role: 'space_owner'}), '/owner');
+    assert.equal(dashboardPathFor({role: 'space_owner'}), '/owner/dashboard');
     assert.equal(dashboardPathFor({role: 'admin'}), '/admin/dashboard');
     assert.equal(accountActivityPath('?booking=42'), '/account/bookings/42');
     assert.equal(accountActivityPath('?inquiry=52'), '/account/inquiries/52');

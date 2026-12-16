@@ -48,13 +48,14 @@ export function SessionError() {
     );
 }
 
-export function GuestOnlyRoute() {
+export function GuestOnlyRoute({authenticatedPath}) {
     const {user, status} = useAuth();
     const location = useLocation();
 
     if (status === 'loading') return <SessionPending/>;
     if (status === 'error') return <SessionError/>;
     if (status === 'authenticated') {
+        if (authenticatedPath) return <Navigate to={authenticatedPath} replace/>;
         const requestedReturn = location.state?.from ?? new URLSearchParams(location.search).get('returnTo');
         return <Navigate to={safeReturnTo(requestedReturn, dashboardPathFor(user))} replace/>;
     }

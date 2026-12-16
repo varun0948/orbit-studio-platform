@@ -10,7 +10,7 @@ import './Auth.css';
 const signInPaths = new Map([
     ['member', {path: '/login', label: 'Sign in'}],
     ['owner', {path: '/owner/login', label: 'Owner sign in'}],
-    ['admin', {path: '/login', label: 'Admin sign in'}],
+    ['admin', {path: '/admin/login', label: 'Admin sign in'}],
 ]);
 
 function ResetRequestForm({initialEmail}) {
