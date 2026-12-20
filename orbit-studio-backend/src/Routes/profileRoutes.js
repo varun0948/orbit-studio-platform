@@ -8,10 +8,10 @@ import { boolean, only, phone, styleTags, text } from '../validation.js';
 const router = Router();
 router.use(noStore);
 
-function profileData(account) {
+function profileData(account, sessionRole) {
     return {
         ...authUser(account),
-        role: memberRole(account.role),
+        role: memberRole(sessionRole),
         phone: account.phone,
         phoneVerified: account.phone_verified_at !== null,
         emailNotifications: account.email_notifications,
@@ -24,7 +24,7 @@ function profileData(account) {
 
 router.get('/', async (req, res) => {
     const { rows: [account] } = await pool.query('SELECT * FROM public.users WHERE id = $1', [req.account.id]);
-    res.json({ data: profileData(account) });
+    res.json({ data: profileData(account, req.account.role) });
 });
 
 const fields = ['full_name', 'phone', 'emailNotifications', 'smsNotifications', 'teamName', 'workStyles', 'introOptIn'];
@@ -34,7 +34,7 @@ router.patch('/', async (req, res) => {
     only(body, fields);
     const updated = await transaction(async (client) => {
         const { rows: [current] } = await client.query('SELECT * FROM public.users WHERE id = $1 FOR NO KEY UPDATE', [req.account.id]);
-        const next = profileData(current);
+        const next = profileData(current, req.account.role);
         if ('full_name' in body) next.full_name = text(body.full_name, 'full_name', 120);
         if ('phone' in body) next.phone = body.phone === null ? null : phone(body.phone);
         if ('teamName' in body) next.teamName = text(body.teamName, 'teamName', 120, { optional: true });
@@ -59,7 +59,7 @@ router.patch('/', async (req, res) => {
             WHERE id = $1 RETURNING *
         `, [current.id, next.full_name, next.phone, phoneChanged ? null : current.phone_verified_at,
             next.emailNotifications, next.teamName, next.workStyles, next.introOptIn]);
-        return profileData(account);
+        return profileData(account, req.account.role);
     });
     res.json({ data: updated });
 });

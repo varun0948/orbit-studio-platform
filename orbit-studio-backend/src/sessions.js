@@ -49,8 +49,7 @@ function tokenHash(value) {
 export async function issueSession(client, userId, portal = 'member') {
     const jti = randomUUID();
     const iat = Math.floor(Date.now() / 1000);
-    const payload = portal === 'member' ? { iat } : { iat, scope: portal };
-    const token = jwt.sign(payload, jwtSecret, {
+    const token = jwt.sign({ iat, scope: portal }, jwtSecret, {
         algorithm: 'HS256',
         issuer,
         audience,
@@ -86,14 +85,15 @@ function readClaims(req, portal) {
         throw error;
     }
     if (!payload || typeof payload !== 'object' || !isId(payload.sub)
-        || payload.scope !== (portal === 'member' ? undefined : portal)
+        // Previously issued member tokens omitted scope and remain valid until expiry.
+        || (payload.scope === undefined ? 'member' : payload.scope) !== portal
         || !Number.isSafeInteger(payload.iat) || payload.iat > Math.floor(Date.now() / 1000)
         || !Number.isSafeInteger(payload.exp) || payload.exp !== payload.iat + sessionSeconds) return null;
 
     if (payload.iss === issuer && payload.aud === audience && typeof payload.jti === 'string' && uuidPattern.test(payload.jti)) {
         return { userId: payload.sub, hash: tokenHash(payload.jti), issuedAt: payload.iat, expiresAt: payload.exp };
     }
-    if (portal === 'member' && payload.iss === undefined && payload.aud === undefined && payload.jti === undefined) {
+    if (portal === 'member' && payload.scope === undefined && payload.iss === undefined && payload.aud === undefined && payload.jti === undefined) {
         return { userId: payload.sub, hash: tokenHash(token), issuedAt: payload.iat, expiresAt: payload.exp, legacy: true };
     }
     return null;
@@ -124,7 +124,8 @@ export async function resolveSession(req, portal) {
     `, [claims.hash, claims.userId, claims.expiresAt, Boolean(claims.legacy)]);
     const account = rows[0];
     if (!account || (portal === 'member' ? account.role === 'admin' : account.role !== databaseRole(portal))) return null;
-    return account;
+    // An existing member session retains member permissions after owner approval.
+    return portal === 'member' ? { ...account, role: 'user' } : account;
 }
 
 export async function revokeSession(req, portal) {

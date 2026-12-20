@@ -142,10 +142,14 @@ test('review and booking emails reach the three portals with links and no privat
         method: 'POST', body: { email: applicant.email, password: applicant.password },
     });
     assert.equal(owner.status, 200);
-    const workspace = await publishWorkspace(request, owner, admin);
+    const workspace = await publishWorkspace(request, owner, admin, { name: 'Orbit Desk <Garden & Hall>' });
+    const day = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
     const create = await request('/bookings', {
         method: 'POST', cookie: member.cookie, headers: { 'Idempotency-Key': randomUUID() },
-        body: { workspaceId: workspace.id, ...slot(), partySize: 1, quotedTotalMinor: 35000, notes: 'Private booking note' },
+        body: {
+            workspaceId: workspace.id, startAt: day + 'T03:30:00.000Z', endAt: day + 'T04:30:00.000Z',
+            partySize: 1, quotedTotalMinor: 35000, notes: 'Private booking note',
+        },
     });
     assert.equal(create.status, 201, JSON.stringify(create.body));
     const booking = create.body.data;
@@ -165,6 +169,22 @@ test('review and booking emails reach the three portals with links and no privat
     });
     assert.equal(reply.status, 201, JSON.stringify(reply.body));
 
+    const { deliver } = await import('../src/delivery.js');
+    const bookingEmails = [];
+    await dispatchOutbox({ scope: 'booking', limit: 500, send(message) {
+        bookingEmails.push(message);
+        return deliver(message);
+    } });
+    const bookingUrl = `/account/bookings/${booking.id}`;
+    const receipt = bookingEmails.find(({ to, subject }) => to === member.email && subject.startsWith('Booking request received'));
+    assert.ok(receipt);
+    assert.match(receipt.body, /sent your request to the workspace owner for review/);
+    assert.match(receipt.body, /9:00.*10:00.*IST/);
+    assert.match(receipt.body, /Quoted total: ₹350\.00/);
+    assert.match(receipt.html, /Orbit Desk &lt;Garden &amp; Hall&gt;/);
+    assert.ok(receipt.html.includes(bookingUrl));
+    assert.doesNotMatch(receipt.html, /Private booking note/);
+    assert.equal(bookingEmails.some(({ subject }) => subject.startsWith('Owner application')), false);
     await dispatchOutbox({ limit: 500 });
     const { rows } = await pool.query(`
         SELECT n.recipient, n.subject, n.body, e.event_type
@@ -184,7 +204,8 @@ test('review and booking emails reach the three portals with links and no privat
         ['workspace.pending_review', admin.email, '/admin/workspaces'],
         ['workspace.published', applicant.email, `/owner/workspaces/${workspace.id}/edit`],
         ['booking.requested', applicant.email, `/owner/bookings/${booking.id}`],
-        ['booking.confirmed', member.email, `/account/bookings/${booking.id}`],
+        ['booking.requested', member.email, bookingUrl],
+        ['booking.confirmed', member.email, bookingUrl],
         ['support_ticket.opened', admin.email, `/admin/support?ticket=${ticket.id}`],
         ['support_ticket.admin_reply', member.email, `/account/support?ticket=${ticket.id}`],
     ]) {

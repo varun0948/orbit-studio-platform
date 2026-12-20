@@ -19,7 +19,7 @@ npm ci
 npm run dev
 ```
 
-Open the URL Vite prints, normally `http://localhost:5173`. The API defaults to port 5000. If Vite chooses another port, add its exact origin to the backend's `ALLOWED_ORIGINS` before using authentication or other mutations. Avoid running duplicate servers.
+Open http://localhost:5173. Vite uses port 5173 for development and preview and exits if the port is occupied. The API defaults to port 5000.
 
 `ORBIT_STUDIO_API_TARGET` optionally changes the development or preview proxy target. Vite also accepts the legacy `FLEXO_API_TARGET` setting when the new setting is empty. The default is `http://localhost:5000`.
 

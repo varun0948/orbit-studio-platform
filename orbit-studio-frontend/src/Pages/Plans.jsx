@@ -17,7 +17,7 @@ export default function Plans() {
             <section className="plans-index" aria-labelledby="plans-title">
                 <div className="plans-intro">
                     <h1 id="plans-title">Plans we offer</h1>
-                    <p>Find room to focus, meet, or work together in Ahmedabad, Delhi, and Bengaluru.</p>
+                    <p>Find room to focus, meet, or work together in Ahmedabad.</p>
                 </div>
                 <ul className="plans-grid" role="list">
                     {workspacePlans.map(plan => (

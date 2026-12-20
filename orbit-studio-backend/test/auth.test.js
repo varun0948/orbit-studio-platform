@@ -116,6 +116,7 @@ test('public signup verifies the email and signs in once without a separate logi
         issuer: process.env.JWT_ISSUER || 'flexo-spaces',
         audience: process.env.JWT_AUDIENCE || 'flexo-spaces-web',
     });
+    assert.equal(payload.scope, 'member');
     assert.equal(payload.sub, account.body.user.id);
     assert.ok(payload.jti);
     assert.equal(payload.exp - payload.iat, 3600);
@@ -302,7 +303,9 @@ test('owner sign-in requires an active owner and never issues a member session',
     assert.equal((await request('/owner/workspaces', { cookie: approved.cookie })).status, 200);
     assert.equal((await request('/owner/profile', { cookie: approved.cookie })).body.data.role, 'owner');
     assert.equal((await request('/owner/workspaces', { cookie: owner.memberCookie })).status, 401);
-    assert.equal((await request('/auth/me', { cookie: owner.memberCookie })).body.user.id, owner.id);
+    const memberView = await request('/auth/me', { cookie: owner.memberCookie });
+    assert.equal(memberView.body.user.id, owner.id);
+    assert.equal(memberView.body.user.role, 'user');
     const wrongPortal = await signIn(owner, owner.password, '/auth/login');
     assert.equal(wrongPortal.status, 403);
     assert.equal(wrongPortal.body.error.code, 'OWNER_PORTAL_REQUIRED');
@@ -367,6 +370,10 @@ test('expired and wrong-issuer JWTs fail, and a legacy token remains revocable',
     assert.equal((await request('/auth/me', {cookie: legacyCookie})).status, 401);
 
     const verified = jwt.decode(account.cookie.slice('flexo_session='.length));
+    const {scope, ...previousMemberPayload} = verified;
+    assert.equal(scope, 'member');
+    const previousMemberCookie = 'flexo_session=' + jwt.sign(previousMemberPayload, process.env.JWT_SECRET);
+    assert.equal((await request('/auth/me', {cookie: previousMemberCookie})).body.user.role, 'user');
     const failures = [
         {...verified, iat: verified.iat - 7200, exp: verified.exp - 7200},
         {...verified, iss: 'unknown'},
@@ -396,8 +403,9 @@ test('profile ownership, field validation, and current role and account status',
     assert.equal(changed.status, 200);
     assert.equal(changed.body.data.phoneVerified, false);
     await pool.query("UPDATE public.users SET role = 'space_owner' WHERE id = $1", [id]);
-    assert.equal((await request('/auth/me', {cookie})).body.user.role, 'space_owner');
-    assert.equal((await request('/profile', {cookie})).body.data.role, 'owner');
+    assert.equal((await request('/auth/me', {cookie})).body.user.role, 'user');
+    assert.equal((await request('/profile', {cookie})).body.data.role, 'user');
+    assert.equal((await request('/profile', {method: 'PATCH', cookie, body: {teamName: 'Updated'}})).body.data.role, 'user');
     await pool.query("UPDATE public.users SET account_status = 'disabled' WHERE id = $1", [id]);
     assert.equal((await request('/auth/me', {cookie})).status, 401);
 });

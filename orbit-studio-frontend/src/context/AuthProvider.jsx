@@ -2,9 +2,8 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import { AuthContext } from './authContext.js';
 import {apiRequest, ApiError, errorMessage} from '../lib/api.js';
 
-const memberRoles = new Set(['user', 'space_owner', 'owner']);
 const portals = {
-    member: {authPath: '/api/auth', roles: memberRoles},
+    member: {authPath: '/api/auth', roles: new Set(['user'])},
     owner: {authPath: '/api/owner/auth', roles: new Set(['space_owner', 'owner'])},
     admin: {authPath: '/api/admin/auth', roles: new Set(['admin'])},
 };
@@ -116,6 +115,7 @@ export default function AuthProvider({portal = 'member', children}) {
     }, [checkSession]);
 
     function setAuthenticatedUser(user) {
+        if (!roles.has(user?.role)) return retrySession();
         requestRef.current?.abort();
         requestRef.current = null;
 

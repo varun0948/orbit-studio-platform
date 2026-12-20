@@ -12,7 +12,7 @@ export default function Locations() {
                 photo={receptionPhoto}
                 eyebrow="Locations"
                 title="Work closer to where life happens."
-                description="Browse workspaces by neighbourhood in Ahmedabad, Delhi, and Bengaluru."
+                description="Browse workspaces in Ahmedabad."
             />
             <div className="page-wrap py-14">
                 <section className="grid gap-5 md:grid-cols-2 xl:grid-cols-3" aria-label="Workspace locations">

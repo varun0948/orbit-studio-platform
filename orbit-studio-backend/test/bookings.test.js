@@ -81,6 +81,43 @@ test('exclusive approvals serialize, cancellation reopens inventory, and price s
     assert.equal((await request(feedback, { method: 'POST', body: { satisfactionRating: 5 }, cookie: member.cookie })).status, 409);
 });
 
+test('booker contact comes from the current profile and is limited to the workspace owner', async () => {
+    const [owner, admin, customer, unrelatedOwner] = await Promise.all([
+        register('owner'), register('admin'), register(), register('owner'),
+    ]);
+    const workspace = await publishWorkspace(request, owner, admin);
+    const created = await submit(customer, {
+        workspaceId: workspace.id, ...slot(), partySize: 1, quotedTotalMinor: workspace.priceMinor,
+    });
+    assert.equal(created.status, 201);
+    assert.equal(Object.hasOwn(created.body.data, 'booker'), false);
+
+    const fullName = 'Updated Booker Name';
+    const profile = await request('/profile', {
+        method: 'PATCH', cookie: customer.cookie, body: { full_name: fullName },
+    });
+    assert.equal(profile.status, 200);
+    const expected = { fullName, email: customer.email };
+    const personalPath = '/bookings/' + created.body.data.id;
+    const ownerPath = '/owner' + personalPath;
+    const ownerListPath = '/owner/bookings?status=pending&workspaceId=' + workspace.id;
+    const list = await request(ownerListPath, { cookie: owner.cookie });
+    assert.equal(list.status, 200);
+    assert.equal(list.body.total, 1);
+    assert.deepEqual(list.body.data[0].booker, expected);
+    const detail = await request(ownerPath, { cookie: owner.cookie });
+    assert.equal(detail.status, 200);
+    assert.deepEqual(detail.body.data.booker, expected);
+
+    assert.equal((await request(ownerListPath, { cookie: unrelatedOwner.cookie })).body.total, 0);
+    assert.equal((await request(ownerPath, { cookie: unrelatedOwner.cookie })).status, 404);
+    assert.equal((await request(ownerPath, { cookie: customer.cookie })).status, 401);
+    const personalList = await request('/bookings', { cookie: customer.cookie });
+    assert.equal(Object.hasOwn(personalList.body.data[0], 'booker'), false);
+    const personalDetail = await request(personalPath, { cookie: customer.cookie });
+    assert.equal(Object.hasOwn(personalDetail.body.data, 'booker'), false);
+});
+
 test('shared approvals respect peak capacity and overdue requests expire once', async () => {
     const [owner, admin, member] = await Promise.all([register('owner'), register('admin'), register()]);
     const workspace = await publishWorkspace(request, owner, admin);

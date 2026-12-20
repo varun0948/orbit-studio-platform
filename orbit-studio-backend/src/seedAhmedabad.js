@@ -9,7 +9,7 @@ const legacyOperatorName = 'Flexo Ahmedabad Sample Operator';
 const sampleNotice = 'This is fictional inventory, with indicative rates and original AI-created imagery. It does not represent an actual operator, street address, or reservation offer. Use it to explore search, booking requests, and management workflows.';
 const sampleDescription = `Sample workspace for Orbit Studio. ${sampleNotice}`;
 const legacyDescription = `Sample workspace for the Flexo Spaces project. ${sampleNotice}`;
-const singleSampleKey = 'sg-highway-desks';
+const singleSampleKey = 'bodakdev-desks';
 
 const amenities = [
     ['wifi', 'Wi-Fi'], ['meeting-rooms', 'Meeting rooms'], ['parking', 'Parking'],
@@ -33,15 +33,13 @@ function seededLocation(locality) {
 
 const spaces = [
     ['bodakdev-desks', 'Bodakdev Daylight Desks', 'shared_desk', 'Bodakdev', 18, 1100, 15000, ['quiet', 'hybrid']],
-    ['sg-highway-desks', 'MG Road Social Studio', 'shared_desk', 'MG Road', 24, 1500, 12000, ['collaborative', 'hybrid']],
     ['bodakdev-cabin-4', 'Bodakdev Focus Cabin', 'private_cabin', 'Bodakdev', 4, 220, 45000, ['quiet']],
     ['bodakdev-cabin-8', 'Bodakdev Team Suite', 'private_cabin', 'Bodakdev', 8, 480, 80000, ['quiet', 'hybrid']],
-    ['sg-highway-cabin', 'MG Road Project Cabin', 'private_cabin', 'MG Road', 12, 720, 110000, ['collaborative']],
     ['bodakdev-meeting', 'Bodakdev Conversation Room', 'meeting_room', 'Bodakdev', 6, 200, 60000, ['client_facing', 'quiet']],
-    ['sg-highway-meeting', 'Connaught Place Workshop Room', 'meeting_room', 'Connaught Place', 10, 360, 95000, ['collaborative', 'client_facing']],
-    ['sg-highway-boardroom', 'Connaught Place Boardroom', 'meeting_room', 'Connaught Place', 16, 540, 140000, ['client_facing']],
 ];
 const catalogKeys = spaces.map(([key]) => 'ahmedabad:' + key);
+const retiredKeys = ['desks', 'cabin', 'meeting', 'boardroom'].map(key => 'ahmedabad:sg-highway-' + key);
+const sampleDescriptions = [sampleDescription, legacyDescription];
 
 export async function seedAhmedabad({single = false} = {}) {
     const host = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL).hostname : process.env.PGHOST || 'localhost';
@@ -53,14 +51,14 @@ export async function seedAhmedabad({single = false} = {}) {
     return transaction(async client => {
         await client.query('SELECT pg_advisory_xact_lock(201010819)');
         const email = 'ahmedabad.catalog@flexo.example.test';
-        const {rows: [previous]} = await client.query('SELECT id, full_name, role, self_registered FROM public.users WHERE email=$1', [email]);
-        if (previous && (previous.self_registered || ![operatorName, legacyOperatorName].includes(previous.full_name) || previous.role !== 'space_owner')) {
+        const {rows: [previous]} = await client.query('SELECT id, full_name, role, self_registered, account_status FROM public.users WHERE email=$1', [email]);
+        if (previous && (previous.self_registered || ![operatorName, legacyOperatorName].includes(previous.full_name) || previous.role !== 'space_owner' || previous.account_status !== 'active')) {
             throw new Error('The reserved sample operator address is already used by another account.');
         }
         let ownerId = previous?.id;
         if (!ownerId) {
             const hash = await argon2.hash(password || randomBytes(48).toString('base64url'));
-            const {rows: [owner]} = await client.query("INSERT INTO public.users(full_name,email,password_hash,role,self_registered) VALUES($1,$2,$3,'space_owner',false) RETURNING id", [operatorName, email, hash]);
+            const {rows: [owner]} = await client.query("INSERT INTO public.users(full_name,email,password_hash,role,self_registered,email_notifications) VALUES($1,$2,$3,'space_owner',false,false) RETURNING id", [operatorName, email, hash]);
             ownerId = owner.id;
         } else if (password) {
             await client.query('UPDATE public.users SET password_hash=$2 WHERE id=$1', [ownerId, await argon2.hash(password)]);
@@ -69,7 +67,15 @@ export async function seedAhmedabad({single = false} = {}) {
         if (previous?.full_name === legacyOperatorName) {
             await client.query('UPDATE public.users SET full_name=$2,updated_at=clock_timestamp() WHERE id=$1 AND full_name=$3', [ownerId, operatorName, legacyOperatorName]);
         }
-        if (previous) {
+        const {rowCount: recoveredSamples} = await client.query(`
+            UPDATE public.workspaces w SET owner_id=$1, version=w.version+1, updated_at=clock_timestamp()
+            FROM public.users old_owner
+            WHERE w.owner_id=old_owner.id AND old_owner.role='space_owner'
+                AND old_owner.account_status='disabled' AND old_owner.self_registered=false
+                AND old_owner.full_name='Removed account' AND old_owner.email LIKE 'removed-%@accounts.invalid'
+                AND w.demo_key=ANY($2) AND w.name LIKE 'Sample · %' AND w.description=ANY($3)
+        `, [ownerId, [...catalogKeys, ...retiredKeys], sampleDescriptions]);
+        if (previous || recoveredSamples) {
             await client.query(`
                 UPDATE public.workspaces SET description=$2,version=version+1,updated_at=clock_timestamp()
                 WHERE owner_id=$1 AND demo_key=ANY($3) AND description=$4
@@ -79,7 +85,6 @@ export async function seedAhmedabad({single = false} = {}) {
             await client.query('INSERT INTO public.amenities(slug,name) VALUES($1,$2) ON CONFLICT(slug) DO NOTHING', [slug, name]);
         }
         let created = 0;
-        let updatedLocations = 0;
         const selected = single ? spaces.filter(([key]) => key === singleSampleKey) : spaces;
         for (const [key, name, type, locality, capacity, area, price, styles] of selected) {
             const {city} = seededLocation(locality);
@@ -88,19 +93,6 @@ export async function seedAhmedabad({single = false} = {}) {
             const imageUrl = '/catalog/' + asset + '.webp';
             const cover = {url: imageUrl, alt: name + ' — sample workspace interior'};
             const gallery = [cover, alternatePhotos[type]];
-            if (city !== 'Ahmedabad') {
-                const oldName = name.replace(locality, 'SG Highway');
-                const {rowCount} = await client.query(
-                    "UPDATE public.workspaces SET name=$5,city=$6,locality=$7,address_line=$8, " +
-                    "images=CASE WHEN images #>> '{0,url}'=$9 AND images #>> '{0,alt}'=$10 " +
-                    "THEN jsonb_set(images,'{0,alt}',to_jsonb($11::text)) ELSE images END, " +
-                    "version=version+1,updated_at=clock_timestamp() " +
-                    "WHERE owner_id=$1 AND demo_key=$2 AND name=$3 AND address_line=$4 AND city='Ahmedabad' AND locality='SG Highway'",
-                    [ownerId, demoKey, 'Sample · '+oldName, sampleAddress('SG Highway'), 'Sample · '+name, city,
-                        locality, sampleAddress(locality), imageUrl, oldName+' — sample workspace interior', name+' — sample workspace interior']
-                );
-                updatedLocations += rowCount;
-            }
             const {rows:[listing]} = await client.query(`
                 INSERT INTO public.workspaces(demo_key,owner_id,name,description,type,inventory_mode,capacity,area_sq_ft,city,locality,address_line,time_zone,price_minor,work_styles,images,house_rules,status)
                 VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Asia/Kolkata',$12,$13,$14,$15,'published')
@@ -123,19 +115,17 @@ export async function seedAhmedabad({single = false} = {}) {
             const assigned = ['wifi','power-backup','security','air-conditioning','ergonomic-chairs','drinking-water','reception','parking', ...(type === 'meeting_room' ? ['whiteboard','video-conferencing'] : ['cafeteria','printing','phone-booths','lockers']), ...(locality === 'Bodakdev' ? ['accessible-entry'] : [])];
             await client.query('INSERT INTO public.workspace_amenities(workspace_id,amenity_id) SELECT $1,id FROM public.amenities WHERE slug=ANY($2) AND active', [listing.id, assigned]);
         }
-        let updatedVisibility = 0;
-        if (single) {
-            const {rowCount} = await client.query(`
-                UPDATE public.workspaces
-                SET status = CASE WHEN demo_key = $3 THEN 'published' ELSE 'paused' END,
-                    version = version + 1, updated_at = clock_timestamp()
-                WHERE owner_id = $1 AND demo_key = ANY($2) AND name LIKE 'Sample · %'
-                    AND description IN ($4, $5)
-                    AND ((demo_key = $3 AND status = 'paused') OR (demo_key <> $3 AND status = 'published'))
-            `, [ownerId, catalogKeys, 'ahmedabad:' + singleSampleKey, sampleDescription, legacyDescription]);
-            updatedVisibility = rowCount;
-        }
-        return {created, updatedLocations, updatedVisibility, locations:launchLocations, sampleOperator:email, operatorLoginEnabled:Boolean(password)};
+        const publishedKeys = single ? ['ahmedabad:' + singleSampleKey] : catalogKeys;
+        const {rowCount: updatedVisibility} = await client.query(`
+            UPDATE public.workspaces
+            SET status = CASE WHEN demo_key = ANY($3) THEN 'published' ELSE 'paused' END,
+                version = version + 1, updated_at = clock_timestamp()
+            WHERE owner_id = $1 AND demo_key = ANY($2) AND name LIKE 'Sample · %'
+                AND description = ANY($4)
+                AND ((demo_key = ANY($3) AND city = 'Ahmedabad' AND status = 'paused')
+                    OR (NOT (demo_key = ANY($3)) AND status = 'published'))
+        `, [ownerId, [...catalogKeys, ...retiredKeys], publishedKeys, sampleDescriptions]);
+        return {created, updatedVisibility, recoveredSamples, locations:launchLocations, sampleOperator:email, operatorLoginEnabled:Boolean(password)};
     });
 }
 

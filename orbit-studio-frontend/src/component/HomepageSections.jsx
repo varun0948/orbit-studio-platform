@@ -39,7 +39,7 @@ export function HomepageIntro() {
             <p className="ref-eyebrow" data-reveal>Join us</p>
             <h2 id="intro-heading" className="ref-title" data-reveal>Searching for a productive and <em>thoughtful coworking space</em> to work in?</h2>
             <p className="ref-copy" data-reveal>A quiet corner. A room for your team. A place to turn your plans into something real. {brandName} brings shared desks, private cabins, and meeting rooms together, so your next workday starts with a better choice.</p>
-            <p className="ref-copy" data-reveal>Explore spaces in Ahmedabad, Delhi, and Bengaluru. Compare the capacity, facilities, and published hourly rate, then speak with the people behind the space before you decide.</p>
+            <p className="ref-copy" data-reveal>Explore spaces in Ahmedabad. Compare the capacity, facilities, and published hourly rate, then speak with the people behind the space before you decide.</p>
             <Link className="ref-tour-button" to="/request-tour" data-reveal>Book a tour</Link>
         </div>
         <div className="ref-arrival">

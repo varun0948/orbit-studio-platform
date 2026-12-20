@@ -9,23 +9,28 @@ const server = app.listen(port, host, () => {
     console.log(`Orbit Studio API running at http://${host}:${port}`);
     if (deliveryMode() !== 'provider') return;
 
-    let running = false;
-    async function deliverAccountEmails() {
-        if (running) return;
-        running = true;
-        try {
-            const {failed = 0, pending = 0} = await dispatchOutbox({scope: 'account'});
-            if (failed || pending) console.warn(JSON.stringify({event: 'account_email_delivery', failed, pending}));
-        } catch (error) {
-            const code = typeof error.code === 'string' && /^[A-Z0-9_]+$/.test(error.code) ? error.code : 'UNKNOWN';
-            console.error(JSON.stringify({event: 'account_email_dispatch_error', code}));
-        } finally {
-            running = false;
+    function startEmailDelivery(scope) {
+        let running = false;
+        async function deliverEmails() {
+            if (running) return;
+            running = true;
+            try {
+                const {failed = 0, pending = 0} = await dispatchOutbox({scope});
+                if (failed || pending) console.warn(JSON.stringify({event: 'email_delivery', scope, failed, pending}));
+            } catch (error) {
+                const code = typeof error.code === 'string' && /^[A-Z0-9_]+$/.test(error.code) ? error.code : 'UNKNOWN';
+                console.error(JSON.stringify({event: 'email_dispatch_error', scope, code}));
+            } finally {
+                running = false;
+            }
         }
+
+        const timer = setInterval(deliverEmails, 5000);
+        timer.unref();
+        server.once('close', () => clearInterval(timer));
+        void deliverEmails();
     }
 
-    const timer = setInterval(deliverAccountEmails, 5000);
-    timer.unref();
-    server.once('close', () => clearInterval(timer));
-    void deliverAccountEmails();
+    startEmailDelivery('account');
+    startEmailDelivery('booking');
 });

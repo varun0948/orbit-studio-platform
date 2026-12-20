@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {accountEmailMessage, pendingSignupMessage} from './accountEmail.js';
+import {bookingEmailMessage} from './bookingEmail.js';
 import pool, {transaction} from './db.js';
 import {deliver, DeliveryError, publicUrl} from './delivery.js';
 import {audit} from './queries.js';
@@ -7,14 +8,20 @@ import {audit} from './queries.js';
 const maxAttempts = 5;
 const providerRetention = 24 * 60 * 60 * 1000;
 
-async function claim(limit, accountOnly) {
+const resourceByScope = new Map([
+    ['all', null],
+    ['account', 'account_email'],
+    ['booking', 'booking'],
+]);
+
+async function claim(limit, resource) {
     const {rows} = await pool.query(`
         WITH batch AS (SELECT o.id
                        FROM public.notification_outbox o
                        WHERE ((o.status = 'pending' AND o.next_attempt_at <= CURRENT_TIMESTAMP)
                            OR (o.status = 'sending' AND o.lease_until <= CURRENT_TIMESTAMP))
-                         AND (NOT $3::boolean OR EXISTS (
-                    SELECT 1 FROM public.audit_events e WHERE e.id = o.event_id AND e.resource_type = 'account_email'
+                         AND ($3::text IS NULL OR EXISTS (
+                    SELECT 1 FROM public.audit_events e WHERE e.id = o.event_id AND e.resource_type = $3
                 ))
                        ORDER BY next_attempt_at, id FOR UPDATE SKIP LOCKED LIMIT $1
             )
@@ -24,7 +31,7 @@ async function claim(limit, accountOnly) {
             lease_until = clock_timestamp() + interval '2 minutes', attempts = o.attempts + 1
         FROM batch
         WHERE o.id = batch.id RETURNING o.*
-    `, [limit, randomUUID(), accountOnly]);
+    `, [limit, randomUUID(), resource]);
     return rows;
 }
 
@@ -60,11 +67,6 @@ async function finish(job, {status, reference = null, code = null, delay = 0}) {
 }
 
 const subjectByEvent = {
-    'booking.confirmed': 'Booking confirmed',
-    'booking.rejected': 'Booking request declined',
-    'booking.cancelled': 'Booking cancelled',
-    'booking.expired': 'Booking request expired',
-    'booking.completed': 'Booking completed',
     'owner_application.submitted': 'Owner application ready for review',
     'owner_application.approved': 'Your owner application was approved',
     'owner_application.rejected': 'Decision on your owner application',
@@ -77,18 +79,15 @@ const subjectByEvent = {
     'support_ticket.admin_reply': 'Orbit Studio replied to your support ticket',
 };
 
-function noticeMessage(info, reference) {
+async function noticeMessage(info, reference) {
     if (info.account_status !== 'active' || !info.email_notifications || info.awaiting_email_verification) return null;
+    if (info.resource_type === 'booking') return bookingEmailMessage(info, reference);
     const {resource_type: resource, event_type: event, for_owner: forOwner, role} = info;
     const id = encodeURIComponent(info.resource_id);
     const portal = forOwner ? '/owner' : '/account';
     let path;
     let subject = subjectByEvent[event];
     switch (resource) {
-        case 'booking':
-            path = `${portal}/bookings/${id}`;
-            if (event === 'booking.requested') subject = forOwner ? 'New booking request' : 'Booking request received';
-            break;
         case 'inquiry':
             path = `${portal}/inquiries/${id}`;
             subject = 'Inquiry update';
@@ -119,7 +118,8 @@ function noticeMessage(info, reference) {
 async function processJob(job, send) {
     if (job.channel !== 'email') return finish(job, {status: 'skipped'});
     const {rows: [info]} = await pool.query(`
-        SELECT u.email,
+        SELECT u.id AS recipient_id,
+               u.email,
                u.email_notifications,
                u.role,
                u.role <> 'admin' AND u.email_verification_required AND
@@ -155,7 +155,7 @@ async function processJob(job, send) {
         } else if (info.resource_type === 'account_email') {
             message = await accountEmailMessage({id: info.resource_id, recipientId: job.recipient_id, reference});
         } else {
-            message = noticeMessage(info, reference);
+            message = await noticeMessage(info, reference);
         }
         if (!message) return finish(job, {status: 'skipped'});
         result = await send(message);
@@ -174,8 +174,8 @@ async function processJob(job, send) {
 }
 
 export async function dispatchOutbox({limit = 8, send = deliver, scope = 'all'} = {}) {
-    if (scope !== 'all' && scope !== 'account') throw new TypeError('Unknown notification scope.');
-    const jobs = await claim(limit, scope === 'account');
+    if (!resourceByScope.has(scope)) throw new TypeError('Unknown notification scope.');
+    const jobs = await claim(limit, resourceByScope.get(scope));
     const results = await Promise.all(jobs.map((job) => processJob(job, send)));
     return results.reduce((counts, status) => {
         counts[status] = (counts[status] ?? 0) + 1;

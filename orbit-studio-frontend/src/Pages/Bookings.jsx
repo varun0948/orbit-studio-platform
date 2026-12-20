@@ -13,8 +13,21 @@ import './BookingDetails.css';
 
 export function BookingRows({items}) {
     const {portal} = useAuth();
-    const path = portal === 'owner' ? '/owner/bookings/' : '/account/bookings/';
-    return <div className="data-list">{items?.map(item=><Link className="data-row" key={item.id} to={path+item.id}><div><strong>{item.workspaceName}</strong><p>{when(item.startAt,item.timeZone)} · {item.partySize} people</p><small>{item.timeZone} · {money(item.quote.totalMinor,item.quote.currency)}</small></div><Status value={item.status}/></Link>)}</div>;
+    const owner = portal === 'owner';
+    const path = owner ? '/owner/bookings/' : '/account/bookings/';
+    return <div className="data-list">
+        {items?.map(item => <Link className="data-row" key={item.id} to={path + item.id}>
+            <div>
+                <strong>{item.workspaceName}</strong>
+                {owner && item.booker && <p className="booking-booker">
+                    Booked by {item.booker.fullName} <small>{item.booker.email}</small>
+                </p>}
+                <p>{when(item.startAt, item.timeZone)} · {item.partySize} people</p>
+                <small>{item.timeZone} · {money(item.quote.totalMinor, item.quote.currency)}</small>
+            </div>
+            <Status value={item.status}/>
+        </Link>)}
+    </div>;
 }
 export default function Bookings() {
     const {portal} = useAuth();
@@ -88,13 +101,17 @@ function BookingStatus({booking, owner}) {
     </section>;
 }
 
-function VisitDetails({booking}) {
+function VisitDetails({booking, booker}) {
     const {startAt, endAt, timeZone, partySize} = booking;
     const date = new Intl.DateTimeFormat('en-IN', {dateStyle: 'full', timeZone}).format(new Date(startAt));
     const crossesMidnight = localInput(startAt, timeZone).slice(0, 10) !== localInput(endAt, timeZone).slice(0, 10);
     const duration = durationLabel((Date.parse(endAt) - Date.parse(startAt)) / 60_000);
 
     return <dl className="booking-visit-facts">
+        {booker && <div>
+            <dt>Booked by</dt>
+            <dd className="booking-booker">{booker.fullName}<small>{booker.email}</small></dd>
+        </div>}
         <div><dt><CalendarDays size={17} aria-hidden="true"/> Date</dt><dd>{date}</dd></div>
         <div><dt><Clock3 size={17} aria-hidden="true"/> Time</dt>
             <dd>
@@ -238,7 +255,7 @@ function BookingDetailView({id, owner}) {
                     <div className="booking-overview-main">
                         <section className="surface-card booking-information-card" aria-labelledby="booking-visit-title">
                             <h2 id="booking-visit-title">{owner ? 'Visit details' : 'Your visit'}</h2>
-                            <VisitDetails booking={booking}/>
+                            <VisitDetails booking={booking} booker={owner ? booking.booker : null}/>
                             {booking.notes && <div className="booking-host-note">
                                 <h3>Notes for the host</h3>
                                 <p className="pre-wrap">{booking.notes}</p>

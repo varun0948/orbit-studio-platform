@@ -236,6 +236,30 @@ export const welcomeEmailTemplate = ({ name = "there" }) =>
         `,
     });
 
+export const bookingEmailTemplate = ({ title, greeting, message, details, actionLabel, bookingUrl }) =>
+    emailLayout({
+        title, greeting, message,
+        content: `
+            <table width="100%" cellpadding="0" cellspacing="0" role="presentation"
+                style="background:${BRAND.surface};border:1px solid #294332;border-radius:10px;">
+                ${details.map(([label, value]) => `
+                <tr>
+                    <td style="padding:10px 14px;color:${BRAND.muted};font-size:13px;">${escapeHtml(label)}</td>
+                    <td style="padding:10px 14px;color:${BRAND.text};font-size:14px;font-weight:bold;">${escapeHtml(value)}</td>
+                </tr>`).join('')}
+            </table>
+            <table cellpadding="0" cellspacing="0" role="presentation" style="margin-top:24px;">
+                <tr>
+                    <td align="center" bgcolor="${BRAND.accent}" style="border-radius:6px;">
+                        <a href="${escapeHtml(bookingUrl)}" style="display:inline-block;padding:14px 26px;color:#0B120F;text-decoration:none;font-size:13px;font-weight:bold;">
+                            ${escapeHtml(actionLabel)}
+                        </a>
+                    </td>
+                </tr>
+            </table>
+        `,
+    });
+
 export const passwordResetEmailTemplate = ({ name = "there", resetUrl }) =>
     emailLayout({
         title: "Reset your password | Orbit Studio",

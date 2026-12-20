@@ -1,8 +1,6 @@
 import {conferencePhoto, executivePhoto, workshopPhoto} from '../assets/workspaces/homepagePhotos.js';
-import {focusPhoto, heroPhoto, receptionPhoto, workspacePhotos} from '../assets/workspaces/photos.js';
+import {focusPhoto, heroPhoto, workspacePhotos} from '../assets/workspaces/photos.js';
 import {launchLocations, workspaceLocationPath} from '../lib/workspaceLocations.js';
-
-const locationPhotos = {bodakdev: workspacePhotos.private_cabin, 'connaught-place': receptionPhoto, 'mg-road': heroPhoto};
 
 export const workspacePlans = [
     {
@@ -65,7 +63,7 @@ export const workspacePlans = [
         summary: 'Find shared desks, private cabins, and meeting rooms in ' + location.city + '.',
         description: 'Browse published spaces in ' + location.locality + ', ' + location.city + '. Compare capacity, facilities, and availability before you book.',
         goodFor: ['Working near ' + location.locality, 'Team sessions and client meetings', 'Comparing nearby workspaces'],
-        photo: locationPhotos[location.id],
+        photo: workspacePhotos.private_cabin,
         catalog: workspaceLocationPath(location),
     })),
 ];

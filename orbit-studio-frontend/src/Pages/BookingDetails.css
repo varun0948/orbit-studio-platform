@@ -124,6 +124,14 @@
     font-weight: 500;
 }
 
+.booking-booker {
+    overflow-wrap: anywhere;
+}
+
+.booking-booker small {
+    display: block;
+}
+
 .booking-host-note {
     margin-block: 1.15rem;
     padding-inline-start: 0.9rem;

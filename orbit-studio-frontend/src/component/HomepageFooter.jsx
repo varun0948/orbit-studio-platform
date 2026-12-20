@@ -25,7 +25,7 @@ export default function HomepageFooter() {
         <div className="ref-footer-inner">
             <div className="ref-footer-brand">
                 <Link to="/" className="ref-footer-wordmark" aria-label={brandName + ' home'}><Building2 size={27} strokeWidth={1.6} aria-hidden="true"/><span className="ref-footer-link-label">{brandName}</span></Link>
-                <p>Shared desks, private cabins, and meeting rooms in Ahmedabad, Delhi, and Bengaluru.</p>
+                <p>Shared desks, private cabins, and meeting rooms in Ahmedabad.</p>
                 <div className="ref-footer-contact-grid">
                     <div><h2>Contact us</h2>
                         {siteDetails.email ? <a className="ref-footer-contact" href={`mailto:${siteDetails.email}`}><Mail size={17} aria-hidden="true"/><span className="ref-footer-link-label">{siteDetails.email}</span></a> : <Link className="ref-footer-contact" to="/request-tour?type=general"><Mail size={17} aria-hidden="true"/><span className="ref-footer-link-label">Send an inquiry</span></Link>}

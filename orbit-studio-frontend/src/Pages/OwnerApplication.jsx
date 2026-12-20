@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {ArrowRight, CheckCircle2, Clock3, LoaderCircle, RefreshCw, ShieldCheck} from 'lucide-react';
+import {ArrowRight, CheckCircle2, Clock3, LoaderCircle, ShieldCheck} from 'lucide-react';
 import {Link} from 'react-router';
 import {useAuth} from '../context/authContext.js';
 import {apiRequest, errorMessage} from '../lib/api.js';
@@ -8,7 +8,7 @@ import {brandName} from '../lib/siteDetails.js';
 import {conferencePhoto} from '../assets/workspaces/homepagePhotos.js';
 import PageIntro from '../component/PageIntro.jsx';
 
-function ApplicationStatus({application, onApplyAgain, onRefreshRole}) {
+function ApplicationStatus({application, onApplyAgain}) {
     const content = {
         pending: {
             icon: Clock3,
@@ -20,7 +20,7 @@ function ApplicationStatus({application, onApplyAgain, onRefreshRole}) {
             icon: CheckCircle2,
             eyebrow: 'Approved',
             title: 'Your owner access is ready.',
-            copy: 'Refresh your session to open the owner workspace with the latest role.',
+            copy: 'Sign in to the owner portal to manage your workspaces.',
         },
         rejected: {
             icon: ShieldCheck,
@@ -47,9 +47,7 @@ function ApplicationStatus({application, onApplyAgain, onRefreshRole}) {
                 <button className="button-primary mt-6" type="button" onClick={onApplyAgain}>Apply again</button>
             )}
             {application.status === 'approved' && (
-                <button className="button-primary mt-6" type="button" onClick={onRefreshRole}>
-                    <RefreshCw size={17} aria-hidden="true"/> Refresh access
-                </button>
+                <Link className="button-primary mt-6" to="/owner/login">Owner sign in</Link>
             )}
         </section>
     );
@@ -210,7 +208,6 @@ export default function OwnerApplication() {
                         <ApplicationStatus
                             application={lookup.application}
                             onApplyAgain={() => setShowForm(true)}
-                            onRefreshRole={retrySession}
                         />
                     )}
 

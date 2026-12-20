@@ -83,7 +83,7 @@ test('application review grants a live role and owners can publish and manage on
     const approve = await request(path, { method: 'PATCH', cookie: admin.cookie, body: { decision: 'approve' } });
     assert.equal(approve.body.data.status, 'approved');
     assert.equal((await request(path, { method: 'PATCH', cookie: admin.cookie, body: { decision: 'approve' } })).status, 409);
-    assert.equal((await request('/auth/me', { cookie: applicant.cookie })).body.user.role, 'space_owner');
+    assert.equal((await request('/auth/me', { cookie: applicant.cookie })).body.user.role, 'user');
     assert.equal((await request('/owner/workspaces', { cookie: applicant.cookie })).status, 401);
     const owner = await request('/auth/owner/login', {
         method: 'POST', body: { email: applicant.email, password: applicant.password },

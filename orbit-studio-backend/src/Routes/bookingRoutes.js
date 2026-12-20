@@ -12,6 +12,8 @@ import { choice, integer, isId, only, text } from '../validation.js';
 export const bookingRoutes = Router();
 export const ownerBookingRoutes = Router();
 
+const bookerFields = "json_build_object('fullName', customer.full_name, 'email', customer.email) AS booker";
+
 bookingRoutes.post('/', rateLimit('booking', 40, 3600, (req) => req.account.id), async (req, res) => {
     const result = await createOnce(req, 'booking', (client) => createBooking(client, req.body, req.account));
     res.status(result.status).type('application/json').send(result.body);
@@ -32,11 +34,15 @@ function bookingList(req, owner) {
         const { start, end } = interval(query);
         where.push(`b.start_at < $${values.push(end)}`, `b.end_at > $${values.push(start)}`);
     }
-    const from = `FROM public.bookings b JOIN public.workspaces w ON w.id = b.workspace_id WHERE ${where.join(' AND ')}`;
+    const bookerJoin = owner ? 'JOIN public.users customer ON customer.id = b.customer_id' : '';
+    const from = `FROM public.bookings b JOIN public.workspaces w ON w.id = b.workspace_id
+        ${bookerJoin} WHERE ${where.join(' AND ')}`;
     return pageRows(pool, query, {
-        columns: `b.*, ${effectiveBookingStatus} AS effective_status`,
+        columns: `b.*, ${effectiveBookingStatus} AS effective_status${owner ? ', ' + bookerFields : ''}`,
         from, values, order: 'b.created_at DESC, b.id DESC',
-    }, (booking) => owner ? { ...bookingData(booking), customerId: booking.customer_id } : bookingData(booking));
+    }, (booking) => owner
+        ? { ...bookingData(booking), customerId: booking.customer_id, booker: booking.booker }
+        : bookingData(booking));
 }
 
 bookingRoutes.get('/', async (req, res) => res.json(await bookingList(req, false)));
@@ -46,7 +52,16 @@ function bookingDetails(scope) {
     return async (req, res) => {
         const data = await transaction(async (client) => {
             await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
-            return bookingDetail(client, await scopedBooking(client, req.params.id, req.account, scope), req.account);
+            const booking = await scopedBooking(client, req.params.id, req.account, scope);
+            const detail = await bookingDetail(client, booking, req.account);
+            if (scope === 'owner') {
+                const { rows: [{ booker }] } = await client.query(
+                    `SELECT ${bookerFields} FROM public.users customer WHERE customer.id = $1`,
+                    [booking.customer_id],
+                );
+                detail.booker = booker;
+            }
+            return detail;
         });
         res.json({ data });
     };

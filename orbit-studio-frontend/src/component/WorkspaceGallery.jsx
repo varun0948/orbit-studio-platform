@@ -74,7 +74,7 @@ export default function WorkspaceGallery({workspace, isDemo = workspace.isDemo})
             </button>)}
         </div>}
         {(illustrative || multiple) && <div className="listing-gallery-caption">
-            {illustrative && <p>{multiple ? 'Illustrative photos' : 'Illustrative photo'}</p>}
+
             {multiple && <p aria-live="polite">{count}</p>}
         </div>}
 

@@ -39,7 +39,7 @@ Use this pattern at the workspace root after supplying the HTTPS Express host. T
 
 - Verify a sending domain in Resend and set `NOTIFICATION_MODE=provider`, `RESEND_API_KEY`, and `RESEND_FROM`. Use a From address on the verified domain, such as `Orbit Studio <no-reply@your-domain.example>`. Admin account addresses receive alerts and are configured with the accounts. Email uses the outbox key as its provider idempotency key. [Resend sender addresses](https://resend.com/docs/knowledge-base/how-do-i-create-an-email-address-or-sender-in-resend)
 - Provider mode also supports SMTP. On a host that permits outbound SMTP, configure the private `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM` settings instead of the Resend API settings. [SMTP transport settings](https://nodemailer.com/smtp)
-- The API processes signup and requested password reset emails in provider mode. Schedule `npm run worker` separately for booking maintenance and workflow emails. Monitor the worker summary, queue backlog, and failed deliveries.
+- The API delivers account and booking emails in provider mode. Schedule `npm run worker` separately to expire overdue booking requests and process other workflow emails. Monitor the worker summary, queue backlog, and failed deliveries.
 
 ## Release checks
 
