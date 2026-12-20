@@ -35,6 +35,9 @@ const OwnerWorkspaces = lazy(() => import('./Pages/OwnerWorkspaces.jsx'));
 const WorkspaceEditor = lazy(() => import('./Pages/OwnerWorkspaces.jsx').then(module => ({default:module.WorkspaceEditor})));
 const OwnerSchedule = lazy(() => import('./Pages/OwnerSchedule.jsx'));
 const AdminDashboard = lazy(() => import('./Pages/Admin.jsx'));
+const AdminAccounts = lazy(() => import('./Pages/AdminAccounts.jsx'));
+const AdminWebsiteSettings = lazy(() => import('./Pages/AdminWebsiteSettings.jsx'));
+const WebsitePolicies = lazy(() => import('./Pages/WebsitePolicies.jsx'));
 const AdminLiveWorkspaces = lazy(() => import('./Pages/AdminLiveWorkspaces.jsx'));
 const AdminManagement = lazy(() => import('./Pages/Admin.jsx').then(module => ({default:module.AdminManagement})));
 const WorkspaceDetails = lazy(() => import('./Pages/WorkspaceDetails.jsx'));
@@ -90,7 +93,10 @@ export default function App() {
                             <Route path="/admin/owners" element={<AdminManagement key="owners"/>}/>
                             <Route path="/admin/workspaces" element={<AdminManagement key="workspaces"/>}/>
                             <Route path="/admin/amenities" element={<AdminManagement key="amenities"/>}/>
-                            <Route path="/admin/users" element={<AdminManagement key="users"/>}/>
+                            <Route path="/admin/users" element={<AdminAccounts/>}/>
+                            <Route path="/admin/bookings" element={<Bookings key="admin"/>}/>
+                            <Route path="/admin/bookings/:id" element={<BookingDetail/>}/>
+                            <Route path="/admin/settings" element={<AdminWebsiteSettings/>}/>
                             <Route path="/admin/support" element={<Support key="admin-support"/>}/>
                         </Route>
                     </Route>
@@ -109,11 +115,16 @@ export default function App() {
                         <Route path="/owner/inquiries" element={<MyInquiries/>}/>
                         <Route path="/owner/inquiries/:id" element={<InquiryDetail/>}/>
                         <Route path="/owner/profile" element={<Account/>}/>
+                        <Route path="/owner/plans" element={<Plans/>}/>
+                        <Route path="/owner/plans/:planId" element={<PlanDetail/>}/>
+                        <Route path="/owner/gallery" element={<Gallery/>}/>
+                        <Route path="/owner/about-us" element={<About/>}/>
                     </Route>
                 </Route>
                 <Route element={<AuthProvider key="member"><AppShell routeFallback={<RouteLoading/>}/></AuthProvider>}>
                     <Route index element={<Home/>}/>
                     <Route path="/about-us" element={<About/>}/>
+                    <Route path="/policies" element={<WebsitePolicies/>}/>
                     <Route path="/workspaces" element={<Catalog/>}/>
                     <Route path="/workspaces/:reference" element={<WorkspaceDetails/>}/>
                     <Route path="/amenities" element={<Amenities/>}/>

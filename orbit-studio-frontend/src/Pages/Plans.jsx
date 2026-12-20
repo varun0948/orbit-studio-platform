@@ -1,10 +1,13 @@
 import {ArrowUpRight} from 'lucide-react';
 import {Link} from 'react-router';
+import {useAuth} from '../context/authContext.js';
 import {lobbyPhoto} from '../assets/workspaces/homepagePhotos.js';
 import {workspacePlans} from './workspacePlans.js';
 import './Plans.css';
 
 export default function Plans() {
+    const {portal} = useAuth();
+    const planPath = portal === 'owner' ? '/owner/plans' : '/plans';
     return (
         <main id="main-content" className="plans-page plans-overview">
             <figure className="plans-banner">
@@ -23,7 +26,7 @@ export default function Plans() {
                     {workspacePlans.map(plan => (
                         <li key={plan.id}>
                             <Link
-                                className="plans-grid-card" to={`/plans/${plan.id}`}
+                                className="plans-grid-card" to={planPath + "/" + plan.id}
                                 aria-labelledby={`plan-action-${plan.id} plans-grid-card-${plan.id}`}
                                 aria-describedby={`plan-summary-${plan.id}`}
                             >

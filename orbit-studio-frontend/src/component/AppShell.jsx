@@ -8,6 +8,8 @@ import {brandName} from '../lib/siteDetails.js';
 import {launchLocations, workspaceLocationPath} from '../lib/workspaceLocations.js';
 import NavDropdown from './NavDropdown.jsx';
 import HomepageFooter from './HomepageFooter.jsx';
+import useWebsiteSettings from '../hooks/useWebsiteSettings.js';
+import {websiteDefaults} from '../lib/websiteSettings.js';
 
 function navClassName({isActive}) {
     return `site-nav-link${isActive ? ' is-active' : ''}`;
@@ -16,6 +18,30 @@ function navClassName({isActive}) {
 function roleLabel(role) {
     if (role === 'owner') return 'Space owner';
     return 'Member';
+}
+
+function PublicNav({pathname, isPlansPage, openDropdown, setOpen, closeDropdown}) {
+    return <>
+        <NavLink to="/workspaces" className={navClassName}>Find a workspace</NavLink>
+        <NavDropdown label="Plans we offer" to="/plans" open={openDropdown === 'plans'} active={isPlansPage} onOpen={() => setOpen('plans')} onClose={closeDropdown}>
+            <Link className="nav-dropdown-overview" to="/plans"><strong>Find your kind of workday</strong><span>Explore all our workspace plans</span></Link>
+            <Link to="/plans/shared-desks"><strong>Shared desks</strong><span>Your desk, with a little more energy.</span></Link>
+            <Link to="/plans/private-cabins"><strong>Private cabins</strong><span>A quieter base for your whole team.</span></Link>
+            <Link to="/plans/meeting-rooms"><strong>Meeting rooms</strong><span>Make room for the next big idea.</span></Link>
+        </NavDropdown>
+        <NavDropdown label="Facilities" open={openDropdown === 'facilities'} active={['/amenities', '/perks'].includes(pathname)} onOpen={() => setOpen('facilities')} onClose={closeDropdown}>
+            <Link to="/amenities"><strong>Amenities</strong><span>The practical things your workday needs.</span></Link>
+            <Link to="/perks"><strong>Perks</strong><span>A little less coordination. More possibility.</span></Link>
+        </NavDropdown>
+        <NavDropdown label="Locations" wide open={openDropdown === 'locations'} active={pathname === '/locations'} onOpen={() => setOpen('locations')} onClose={closeDropdown}>
+            <Link className="nav-dropdown-overview" to="/locations"><strong>Explore all locations</strong><span>Find somewhere closer to your everyday.</span></Link>
+            {launchLocations.map(location => <div className="nav-location-group" key={location.id}>
+                <Link to={workspaceLocationPath(location)}><strong>{location.city}</strong><span>{location.locality}</span></Link>
+            </div>)}
+        </NavDropdown>
+        <NavLink to="/gallery" className={navClassName}>Gallery</NavLink>
+        <NavLink to="/about-us" className={navClassName}>About us</NavLink>
+    </>;
 }
 
 export default function AppShell({routeFallback}) {
@@ -32,6 +58,9 @@ export default function AppShell({routeFallback}) {
         clearLogoutError,
     } = useAuth();
     const ownerPortal = portal === 'owner';
+    const website = useWebsiteSettings();
+    const contactEmail = website?.contactEmail ?? websiteDefaults.contactEmail;
+    const contactPhone = website?.contactPhone ?? websiteDefaults.contactPhone;
     const signInPath = ownerPortal ? '/owner/login' : '/login';
     const signOutPath = ownerPortal ? signInPath : '/';
     const role = normalizedRole(user?.role);
@@ -81,22 +110,24 @@ export default function AppShell({routeFallback}) {
                 Skip to content
             </a>
 
-            <div className="site-topbar">
+            {!ownerPortal && <div className="site-topbar">
                 <div className="page-wrap">
                     <div className="site-topbar-contacts">
-                        <a href="mailto:workspace@orbitstudio.com"><Mail size={15} aria-hidden="true"/> workspace@orbitstudio.com</a>
-                        <a href="tel:+919876543210"><Phone size={15} aria-hidden="true"/> +91 9876543210</a>
+                        {contactEmail && <a href={'mailto:' + encodeURIComponent(contactEmail).replaceAll('%40', '@')}>
+                            <Mail size={15} aria-hidden="true"/> {contactEmail}
+                        </a>}
+                        {contactPhone && <a href={'tel:' + contactPhone}><Phone size={15} aria-hidden="true"/> {contactPhone}</a>}
                     </div>
                     <Link className="site-topbar-tour" to="/request-tour">Let’s plan your first visit</Link>
                 </div>
-            </div>
+            </div>}
             <div ref={headerSentinel} className="site-header-sentinel" aria-hidden="true"/>
             <header className={`site-header${scrolled ? ' is-scrolled' : ''}`} onKeyDown={handleHeaderKeyDown}>
                 <div className="site-header-inner page-wrap flex min-h-18 items-center justify-between gap-4 py-3">
                     <Link
-                        to="/"
+                        to={ownerPortal ? ownerDashboardPath : '/'}
                         className="site-brand inline-flex items-center gap-2 text-lg font-extrabold tracking-tight text-forest no-underline"
-                        aria-label={brandName + ' home'}
+                        aria-label={brandName + (ownerPortal ? ' owner dashboard' : ' home')}
                     >
                         <span className="grid size-9 place-items-center rounded-full bg-forest text-white">
                             <Building2 size={18} aria-hidden="true"/>
@@ -122,25 +153,19 @@ export default function AppShell({routeFallback}) {
                         className={`site-nav${menuOpen ? ' is-mobile-open' : ''}`}
                         onClickCapture={event => {if (event.target.closest('a[href]')) {setMenuState({key: location.key, open: false}); closeDropdown();}}}
                     >
-                        <NavLink to="/workspaces" className={navClassName}>Find a workspace</NavLink>
-                        <NavDropdown label="Plans we offer" to="/plans" open={openDropdown === 'plans'} active={isPlansPage} onOpen={() => setDropdownState({key: location.key, id: 'plans'})} onClose={closeDropdown}>
-                            <Link className="nav-dropdown-overview" to="/plans"><strong>Find your kind of workday</strong><span>Explore all our workspace plans</span></Link>
-                            <Link to="/plans/shared-desks"><strong>Shared desks</strong><span>Your desk, with a little more energy.</span></Link>
-                            <Link to="/plans/private-cabins"><strong>Private cabins</strong><span>A quieter base for your whole team.</span></Link>
-                            <Link to="/plans/meeting-rooms"><strong>Meeting rooms</strong><span>Make room for the next big idea.</span></Link>
-                        </NavDropdown>
-                        <NavDropdown label="Facilities" open={openDropdown === 'facilities'} active={['/amenities', '/perks'].includes(location.pathname)} onOpen={() => setDropdownState({key: location.key, id: 'facilities'})} onClose={closeDropdown}>
-                            <Link to="/amenities"><strong>Amenities</strong><span>The practical things your workday needs.</span></Link>
-                            <Link to="/perks"><strong>Perks</strong><span>A little less coordination. More possibility.</span></Link>
-                        </NavDropdown>
-                        <NavDropdown label="Locations" wide open={openDropdown === 'locations'} active={location.pathname === '/locations'} onOpen={() => setDropdownState({key: location.key, id: 'locations'})} onClose={closeDropdown}>
-                            <Link className="nav-dropdown-overview" to="/locations"><strong>Explore all locations</strong><span>Find somewhere closer to your everyday.</span></Link>
-                            {launchLocations.map(location => <div className="nav-location-group" key={location.id}>
-                                <Link to={workspaceLocationPath(location)}><strong>{location.city}</strong><span>{location.locality}</span></Link>
-                            </div>)}
-                        </NavDropdown>
-                        <NavLink to="/gallery" className={navClassName}>Gallery</NavLink>
-                        <NavLink to="/about-us" className={navClassName}>About us</NavLink>
+                        {ownerPortal ? <>
+                            {user && <>
+                                <NavLink to={ownerDashboardPath} className={navClassName}>Dashboard</NavLink>
+                                <NavLink to="/owner/workspaces" className={navClassName}>My listings</NavLink>
+                                <NavLink to="/owner/bookings" className={navClassName}>Bookings</NavLink>
+                                <NavLink to="/owner/inquiries" className={navClassName}>Inquiries</NavLink>
+                            </>}
+                            <NavLink to="/owner/plans" className={navClassName}>Plans we offer</NavLink>
+                            <NavLink to="/owner/gallery" className={navClassName}>Gallery</NavLink>
+                            <NavLink to="/owner/about-us" className={navClassName}>About us</NavLink>
+                        </> : <PublicNav pathname={location.pathname} isPlansPage={isPlansPage}
+                            openDropdown={openDropdown} setOpen={id => setDropdownState({key: location.key, id})}
+                            closeDropdown={closeDropdown}/>}
 
                         <span className="site-nav-divider" aria-hidden="true"/>
 
@@ -167,9 +192,8 @@ export default function AppShell({routeFallback}) {
 
                         {status === 'authenticated' && user && (
                             <>
-                                {role === 'owner' && <NavLink to={ownerDashboardPath} className={navClassName}>Manage spaces</NavLink>}
                                 <NavLink to={ownerPortal ? '/owner/profile' : '/account'} className={navClassName}>
-                                    Account
+                                    {ownerPortal ? 'Profile' : 'Account'}
                                 </NavLink>
                                 <span className="site-role-label">
                                     {roleLabel(role)}
@@ -204,7 +228,7 @@ export default function AppShell({routeFallback}) {
                 <Outlet/>
             </Suspense>
 
-            <HomepageFooter/>
+            {!ownerPortal && <HomepageFooter settings={website}/>}
         </div>
     );
 }

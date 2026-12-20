@@ -11,6 +11,8 @@ export const adminManagementRoutes = Router();
 
 const applicationStatus = ['pending', 'approved', 'rejected'];
 const roles = ['user', 'owner', 'admin'];
+const accountStatuses = ['active', 'disabled'];
+const accountColumns = 'id, full_name, email, role, account_status, email_verified_at, created_at';
 
 function applicationData(row) {
     return {
@@ -65,15 +67,79 @@ applicationRoutes.post('/', requireRoles('user'), rateLimit('application', 8, 36
     }
 });
 
+function managedAccount(row) {
+    return { ...authUser(row), role: memberRole(row.role), status: row.account_status, createdAt: row.created_at };
+}
+
 adminManagementRoutes.get('/users', async (req, res) => {
-    only(req.query, ['role', 'page', 'pageSize']);
+    only(req.query, ['role', 'status', 'search', 'page', 'pageSize']);
     const role = req.query.role === undefined ? null : databaseRole(choice(req.query.role, 'role', roles));
+    const status = req.query.status === undefined ? null : choice(req.query.status, 'status', accountStatuses);
+    const search = text(req.query.search, 'search', 120, { optional: true });
     res.json(await pageRows(pool, req.query, {
-        columns: 'id, full_name, email, role, account_status, created_at',
-        from: 'FROM public.users WHERE ($1::text IS NULL OR role = $1)',
+        columns: accountColumns,
+        from: `FROM public.users WHERE ($1::text IS NULL OR role = $1)
+            AND ($2::text IS NULL OR account_status = $2)
+            AND ($3::text IS NULL OR strpos(lower(full_name), lower($3)) > 0 OR strpos(email, lower($3)) > 0)`,
         order: 'created_at DESC, id DESC',
-        values: [role],
-    }, (row) => ({ ...authUser(row), role: memberRole(row.role), status: row.account_status, createdAt: row.created_at })));
+        values: [role, status, search],
+    }, managedAccount));
+});
+
+adminManagementRoutes.patch('/users/:id', async (req, res) => {
+    if (!isId(req.params.id)) throw notFound('Account not found.');
+    const targetId = String(BigInt(req.params.id));
+    if (targetId === req.account.id) throw new ApiError(409, 'SELF_ACCESS_CHANGE', 'Ask another administrator to change your access.');
+    only(req.body, ['role', 'status']);
+    const role = req.body.role === undefined ? null : databaseRole(choice(req.body.role, 'role', roles));
+    const status = req.body.status === undefined ? null : choice(req.body.status, 'status', accountStatuses);
+    if (!role && !status) throw invalid('role', 'Choose a role or account status to change.');
+
+    const data = await transaction(async (client) => {
+        const { rows } = await client.query(
+            `SELECT ${accountColumns} FROM public.users WHERE id = ANY($1::bigint[]) ORDER BY id FOR UPDATE`,
+            [[req.account.id, targetId]],
+        );
+        const actor = rows.find(row => row.id === req.account.id);
+        if (actor?.role !== 'admin' || actor.account_status !== 'active') {
+            throw new ApiError(403, 'FORBIDDEN', 'Administrator access is required.');
+        }
+        const current = rows.find(row => row.id === targetId);
+        if (!current) throw notFound('Account not found.');
+
+        const nextRole = role ?? current.role;
+        const nextStatus = status ?? current.account_status;
+        if (nextRole === current.role && nextStatus === current.account_status) return managedAccount(current);
+
+        const { rows: [updated] } = await client.query(`
+            UPDATE public.users SET role = $2, account_status = $3, updated_at = clock_timestamp()
+            WHERE id = $1 RETURNING ${accountColumns}
+        `, [targetId, nextRole, nextStatus]);
+        await client.query(`
+            UPDATE public.sessions SET revoked_at = clock_timestamp()
+            WHERE user_id = $1 AND revoked_at IS NULL
+        `, [targetId]);
+
+        let pausedListings = 0;
+        if (current.role === 'space_owner' && (nextRole !== 'space_owner' || nextStatus === 'disabled')) {
+            const paused = await client.query(`
+                UPDATE public.workspaces SET status = 'paused', review_reason = $2,
+                    version = version + 1, updated_at = clock_timestamp()
+                WHERE owner_id = $1 AND status IN ('published', 'pending_review')
+            `, [targetId, 'Owner access changed. Review the listing before it is published again.']);
+            pausedListings = paused.rowCount;
+        }
+
+        await audit(client, {
+            actor: req.account, resource: 'user', id: targetId, event: 'user.access_updated',
+            metadata: {
+                previousRole: memberRole(current.role), role: memberRole(nextRole),
+                previousStatus: current.account_status, status: nextStatus, pausedListings,
+            },
+        });
+        return managedAccount(updated);
+    });
+    res.json({ data });
 });
 
 adminManagementRoutes.get('/owner-applications', async (req, res) => {

@@ -5,6 +5,8 @@ import PhotoCarousel from '../component/PhotoCarousel.jsx';
 import {HomeFAQ} from '../component/HomeSections.jsx';
 import {HomepageIntro, HomepageWorkspaces, HomepageWelcome, HomepageFacts, HomepageAudience, HomepageFacilities, HomepageInvitation, HomepageProcess, HomepageTestimonials} from '../component/HomepageSections.jsx';
 import usePublicCollection from '../hooks/usePublicCollection.js';
+import useWebsiteSettings from '../hooks/useWebsiteSettings.js';
+import {websiteDefaults} from '../lib/websiteSettings.js';
 import useScrollReveal from '../hooks/useScrollReveal.js';
 import {launchLocationQuery, launchLocationsEndpoint} from '../lib/workspaceLocations.js';
 import '../App.css';
@@ -15,6 +17,8 @@ const openingPhotos = [conferencePhoto, lobbyPhoto, heroPhoto];
 export default function Home() {
     const root = useRef(null);
     useScrollReveal(root);
+    const settings = useWebsiteSettings();
+    const {homepageEyebrow, homepageTitle, homepageDescription} = settings ?? websiteDefaults;
     const catalog = usePublicCollection('/api/workspaces?sort=newest&page=1&pageSize=8&' + launchLocationQuery, 'The workspace catalog is temporarily unavailable.');
     const amenities = usePublicCollection('/api/amenities', 'The amenities catalog is temporarily unavailable.');
     const locations = usePublicCollection(launchLocationsEndpoint, 'Locations are temporarily unavailable.');
@@ -23,9 +27,9 @@ export default function Home() {
         <section className="ref-opening" aria-labelledby="hero-heading">
             <PhotoCarousel photos={openingPhotos} label="Workspace inspiration" className="ref-opening-carousel" priority controls={false} autoPlay/>
             <div className="ref-wrap ref-hero-content">
-                <p className="ref-eyebrow">Workspace, without the guesswork</p>
-                <h1 id="hero-heading" className="ref-hero-title">Make room for better work.</h1>
-                <p className="ref-hero-description">Find a workspace that fits your team, your budget, and the kind of day you want to have.</p>
+                {homepageEyebrow && <p className="ref-eyebrow">{homepageEyebrow}</p>}
+                <h1 id="hero-heading" className="ref-hero-title">{homepageTitle}</h1>
+                <p className="ref-hero-description">{homepageDescription}</p>
             </div>
         </section>
         <HomepageIntro/>
@@ -36,7 +40,7 @@ export default function Home() {
         <HomepageFacilities collection={amenities}/>
         <HomepageInvitation locations={locations}/>
         <HomepageProcess/>
-        <HomeFAQ/>
+        <HomeFAQ questions={settings?.faq}/>
         <HomepageTestimonials/>
     </main>;
 }

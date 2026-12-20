@@ -1,7 +1,7 @@
 import {Suspense, useRef, useState} from 'react';
 import {
-    Activity, ArrowUpRight, Building2, ClipboardCheck, LayoutDashboard, LogOut,
-    Menu, MessageSquare, SlidersHorizontal, UserRoundCheck, UsersRound, X,
+    Activity, ArrowUpRight, Building2, CalendarDays, ClipboardCheck, LayoutDashboard, LogOut,
+    Menu, MessageSquare, Settings, SlidersHorizontal, UserRoundCheck, UsersRound, X,
 } from 'lucide-react';
 import {Link, NavLink, Outlet, useLocation} from 'react-router';
 import {useAuth} from '../context/authContext.js';
@@ -11,12 +11,14 @@ import {brandName} from '../lib/siteDetails.js';
 import './AdminShell.css';
 
 const tools = [
-    {to: adminDashboardPath, label: 'Overview', Icon: LayoutDashboard},
+    {to: adminDashboardPath, label: 'Dashboard', Icon: LayoutDashboard},
     {to: '/admin/live-workspaces', label: 'Live workspaces', Icon: Activity},
     {to: '/admin/owners', label: 'Owner applications', Icon: UserRoundCheck},
     {to: '/admin/workspaces', label: 'Listing review', Icon: ClipboardCheck},
     {to: '/admin/amenities', label: 'Amenities', Icon: SlidersHorizontal},
     {to: '/admin/users', label: 'Accounts', Icon: UsersRound},
+    {to: '/admin/bookings', label: 'Bookings', Icon: CalendarDays},
+    {to: '/admin/settings', label: 'Website settings', Icon: Settings},
     {to: '/admin/support', label: 'Help & support', Icon: MessageSquare},
 ];
 

@@ -86,7 +86,7 @@ export function HowItWorks() {
     return <section id="how-it-works" className="home-section home-process" aria-labelledby="process-heading"><div className="page-wrap"><div className="home-section-heading" data-reveal><div><p className="eyebrow">A considered next step</p><h2 id="process-heading" className="home-heading">From a first look<br/>to a better workday.</h2></div><Link className="button-secondary" to="/request-tour">Plan your visit <ArrowRight size={17} aria-hidden="true"/></Link></div><ol className="process-steps">{steps.map(({number, icon: Icon, title, copy}, index) => <li key={number} data-reveal style={{'--reveal-delay': `${index * 80}ms`}}><div className="process-step-top"><Icon size={28} strokeWidth={1.4} aria-hidden="true"/><span aria-hidden="true">{number}</span></div><h3>{title}</h3><p>{copy}</p></li>)}</ol></div></section>;
 }
 
-const questions = [
+const defaultQuestions = [
     {question: 'Which workspace is right for me?', answer: <>Shared desks suit individual work and small groups. A private cabin offers an enclosed setting for your team. Meeting rooms bring people together for a specific conversation. Use the comparison above, then check capacity and facilities on each listing.</>},
     {question: 'How are spaces priced?', answer: <>Published rates are hourly and shown in INR. Shared desks are priced per seat; cabins and meeting rooms are priced per workspace. Review the individual listing for its current rate.</>},
     {question: 'Can I see a space before deciding?', answer: <>Yes. <Link to="/request-tour">Request a tour</Link> of a published space and optionally suggest a time. The owner can reply and propose a visit. A tour request does not reserve the workspace.</>},
@@ -94,7 +94,8 @@ const questions = [
     {question: 'What happens after I send a request?', answer: <>Your request appears in your account. Check there for the owner’s reply or a proposed visit time. You can accept or decline a proposal, or close the request when you no longer need it.</>},
     {question: 'Can I list my own workspace?', answer: <>Yes. <Link to="/become-an-owner">Apply to become a space owner</Link>. Owner applications and listings are reviewed before a space is made public.</>},
 ];
-export function HomeFAQ() {
+export function HomeFAQ({questions = defaultQuestions}) {
+    if (!questions.length) return null;
     return <section id="faq" className="page-wrap home-section home-faq" aria-labelledby="faq-heading"><div data-reveal><CircleHelp size={30} strokeWidth={1.4} aria-hidden="true"/><p className="eyebrow">A little clarity</p><h2 id="faq-heading" className="home-heading">Good questions.<br/>Clear answers.</h2><p className="home-body">Something more specific?<br/>Ask the owner about a space you love.</p><Link className="home-text-link" to="/request-tour?type=general">Ask a workspace question <ArrowRight size={17} aria-hidden="true"/></Link></div><FAQAccordion questions={questions}/></section>;
 }
 

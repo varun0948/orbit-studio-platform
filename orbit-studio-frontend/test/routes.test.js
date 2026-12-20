@@ -23,6 +23,8 @@ test('admin login resumes admin links and filters out member paths and login loo
     assert.equal(safeReturnTo('/ADMIN/LOGIN?returnTo=/admin', '/account'), '/account');
     assert.equal(safeAdminReturnTo('/ADMIN/?source=bookmark#overview'), '/admin/dashboard?source=bookmark#overview');
     assert.equal(safeAdminReturnTo('/admin/dashboard?source=login'), '/admin/dashboard?source=login');
+    assert.equal(safeAdminReturnTo('/admin/bookings/42?from=queue'), '/admin/bookings/42?from=queue');
+    assert.equal(safeAdminReturnTo('/admin/settings'), '/admin/settings');
 });
 
 test('owner sign-in resumes owner pages and filters unrelated paths and loops', () => {
@@ -31,6 +33,9 @@ test('owner sign-in resumes owner pages and filters unrelated paths and loops', 
     assert.equal(safeOwnerReturnTo('/owner/bookings/42?view=full'), '/owner/bookings/42?view=full');
     assert.equal(safeOwnerReturnTo('/owner/inquiries/42#reply'), '/owner/inquiries/42#reply');
     assert.equal(safeOwnerReturnTo('/owner/profile'), '/owner/profile');
+    assert.equal(safeOwnerReturnTo('/owner/plans/meeting-rooms'), '/owner/plans/meeting-rooms');
+    assert.equal(safeOwnerReturnTo('/owner/gallery'), '/owner/gallery');
+    assert.equal(safeOwnerReturnTo('/owner/about-us'), '/owner/about-us');
     assert.equal(safeOwnerReturnTo('/owner/dashboard?tab=overview'), '/owner/dashboard?tab=overview');
     assert.equal(safeOwnerReturnTo('/OWNER/?source=bookmark#overview'), '/owner/dashboard?source=bookmark#overview');
     for (const path of ['/OWNER/LOGIN/', '/owner/register', '/admin/dashboard', '/account', '/owner/bookings/42/edit', '/ownership', '//example.com/owner']) {

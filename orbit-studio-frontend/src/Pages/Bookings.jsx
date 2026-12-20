@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {Link, useParams} from 'react-router';
+import {Link, useParams, useSearchParams} from 'react-router';
 import {ArrowLeft, ArrowRight, CalendarDays, CircleCheck, CircleHelp, CircleX, Clock3, RefreshCw, UsersRound} from 'lucide-react';
 import {useAuth} from '../context/authContext.js';
 import useResource from '../hooks/useResource.js';
@@ -11,15 +11,27 @@ import {workspacePath} from '../lib/routes.js';
 import {localInput, money, when} from '../lib/workspace.js';
 import './BookingDetails.css';
 
+const bookingPaths = {
+    admin: '/admin/bookings',
+    owner: '/owner/bookings',
+    member: '/account/bookings',
+};
+const bookingApiPaths = {
+    admin: '/api/admin/bookings',
+    owner: '/api/owner/bookings',
+    member: '/api/bookings',
+};
+const bookingStatuses = ['pending', 'confirmed', 'rejected', 'cancelled', 'expired', 'completed'];
+
 export function BookingRows({items}) {
     const {portal} = useAuth();
-    const owner = portal === 'owner';
-    const path = owner ? '/owner/bookings/' : '/account/bookings/';
+    const management = portal === 'owner' || portal === 'admin';
+    const path = bookingPaths[portal] + '/';
     return <div className="data-list">
         {items?.map(item => <Link className="data-row" key={item.id} to={path + item.id}>
             <div>
                 <strong>{item.workspaceName}</strong>
-                {owner && item.booker && <p className="booking-booker">
+                {management && item.booker && <p className="booking-booker">
                     Booked by {item.booker.fullName} <small>{item.booker.email}</small>
                 </p>}
                 <p>{when(item.startAt, item.timeZone)} · {item.partySize} people</p>
@@ -32,15 +44,48 @@ export function BookingRows({items}) {
 export default function Bookings() {
     const {portal} = useAuth();
     const owner = portal === 'owner';
-    const [filter,setFilter]=useState({status:'',workspaceId:'',page:1});
-    const params=new URLSearchParams({page:String(filter.page),pageSize:'10'});
-    if(filter.status)params.set('status',filter.status);if(owner&&filter.workspaceId)params.set('workspaceId',filter.workspaceId);
-    const resource=useResource('/api/'+(owner?'owner/':'')+'bookings?'+params,{live:true});
-    const spaces=useResource(owner?'/api/owner/workspaces?pageSize=50':null,{allPages:true});
-    return <DashboardFrame title={owner?'Welcome your next visitors.':'Your workspace plans.'} intro={owner?'Review pending requests and keep confirmed visits clear.':'Follow approvals, confirmations, cancellations, and completed workdays.'} action={<Link className="button-primary" to="/workspaces">Find a workspace</Link>}>
-        <div className="queue-filters"><label className="field-label">Status<select className="field-control" value={filter.status} onChange={event=>setFilter({...filter,status:event.target.value,page:1})}><option value="">All statuses</option>{['pending','confirmed','rejected','cancelled','expired','completed'].map(value=><option key={value}>{value}</option>)}</select></label>{owner&&<label className="field-label">Workspace<select className="field-control" value={filter.workspaceId} onChange={event=>setFilter({...filter,workspaceId:event.target.value,page:1})}><option value="">All my spaces</option>{spaces.data?.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}<button className="button-secondary" type="button" onClick={resource.refresh}>Refresh requests</button></div>
-        {resource.error&&resource.data&&<p className="form-problem" role="alert">{resource.error} Showing the last saved results.</p>}
-        <ResourceState resource={resource} empty="No bookings match this view."><BookingRows items={resource.data}/></ResourceState><Pagination resource={resource} page={filter.page} onPage={page=>setFilter({...filter,page})}/>
+    const admin = portal === 'admin';
+    const [search, setSearch] = useSearchParams();
+    const selectedStatus = search.get('status');
+    const status = bookingStatuses.includes(selectedStatus) ? selectedStatus : '';
+    const [filter, setFilter] = useState({workspaceId: '', page: 1});
+    const params = new URLSearchParams({page: String(filter.page), pageSize: '10'});
+    if (status) params.set('status', status);
+    if (owner && filter.workspaceId) params.set('workspaceId', filter.workspaceId);
+    const resource = useResource(bookingApiPaths[portal] + '?' + params, {live: true});
+    const spaces = useResource(owner ? '/api/owner/workspaces?pageSize=50' : null, {allPages: true});
+
+    return <DashboardFrame admin={admin} eyebrow={admin ? 'Administration' : undefined}
+        title={admin ? 'Bookings' : owner ? 'Welcome your next visitors.' : 'Your workspace plans.'}
+        intro={admin ? 'Review booking activity across all workspaces.' : owner
+            ? 'Review pending requests and keep confirmed visits clear.'
+            : 'Follow approvals, confirmations, cancellations, and completed workdays.'}
+        action={portal === 'member' && <Link className="button-primary" to="/workspaces">Find a workspace</Link>}>
+        <div className="queue-filters">
+            <label className="field-label">Status
+                <select className="field-control" value={status} onChange={event => {
+                    const next = new URLSearchParams(search);
+                    if (event.target.value) next.set('status', event.target.value);
+                    else next.delete('status');
+                    setSearch(next, {replace: true});
+                    setFilter({...filter, page: 1});
+                }}>
+                    <option value="">All statuses</option>
+                    {bookingStatuses.map(value => <option key={value} value={value}>{value}</option>)}
+                </select>
+            </label>
+            {owner && <label className="field-label">Workspace
+                <select className="field-control" value={filter.workspaceId}
+                    onChange={event => setFilter({...filter, workspaceId: event.target.value, page: 1})}>
+                    <option value="">All my spaces</option>
+                    {spaces.data?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+            </label>}
+            <button className="button-secondary" type="button" onClick={resource.refresh}>Refresh requests</button>
+        </div>
+        {resource.error && resource.data && <p className="form-problem" role="alert">{resource.error} Showing the last saved results.</p>}
+        <ResourceState resource={resource} empty="No bookings match this view."><BookingRows items={resource.data}/></ResourceState>
+        <Pagination resource={resource} page={filter.page} onPage={page => setFilter({...filter, page})}/>
     </DashboardFrame>;
 }
 
@@ -89,14 +134,14 @@ const bookingStates = {
     },
 };
 
-function BookingStatus({booking, owner}) {
+function BookingStatus({booking, owner, admin}) {
     const status = bookingStates[booking.status];
     const Icon = status.Icon;
     return <section className="booking-status-card" data-status={booking.status} aria-labelledby="booking-current-status">
         <span className="booking-status-icon"><Icon size={26} aria-hidden="true"/></span>
         <div aria-live="polite">
             <h2 id="booking-current-status">{owner && booking.status === 'pending' ? 'Booking request to review' : status.title}</h2>
-            <p>{owner ? status.owner : status.member}</p>
+            {!admin && <p>{owner ? status.owner : status.member}</p>}
         </div>
     </section>;
 }
@@ -194,12 +239,15 @@ function BookingRating({booking, mutation, path, refresh}) {
 export function BookingDetail() {
     const {id} = useParams();
     const {user, portal} = useAuth();
-    return <BookingDetailView key={id + ':' + user.id + ':' + portal} id={id} owner={portal === 'owner'}/>;
+    return <BookingDetailView key={id + ':' + user.id + ':' + portal} id={id} portal={portal}/>;
 }
 
-function BookingDetailView({id, owner}) {
+function BookingDetailView({id, portal}) {
+    const owner = portal === 'owner';
+    const admin = portal === 'admin';
+    const management = owner || admin;
     const clock = useClock();
-    const path = (owner ? '/api/owner/bookings/' : '/api/bookings/') + encodeURIComponent(id);
+    const path = bookingApiPaths[portal] + '/' + encodeURIComponent(id);
     const resource = useResource(path, {live: true});
     const mutation = useMutation();
     const [action, setAction] = useState(null);
@@ -214,9 +262,9 @@ function BookingDetailView({id, owner}) {
     const canDecide = owner && booking?.status === 'pending' && future;
     const canCancel = booking && ['pending', 'confirmed'].includes(booking.status) && future;
     const canComplete = owner && booking?.status === 'confirmed' && Date.parse(booking.endAt) <= clock;
-    const isRequester = !owner && !booking?.customerId;
+    const isRequester = !management && !booking?.customerId;
     const reasonRequired = action === 'reject' || (action === 'cancel' && !isRequester);
-    const listPath = owner ? '/owner/bookings' : '/account/bookings';
+    const listPath = bookingPaths[portal];
     const supportPath = '/account/support?' + new URLSearchParams({bookingId: id});
 
     function openAction(next) {
@@ -244,18 +292,18 @@ function BookingDetailView({id, owner}) {
         });
     }
 
-    return <DashboardFrame eyebrow={owner ? 'Booking requests' : 'My bookings'}
+    return <DashboardFrame admin={admin} eyebrow={admin ? 'Administration' : owner ? 'Booking requests' : 'My bookings'}
         title={booking?.workspaceName || 'Booking details'}
         action={<Link className="button-secondary booking-list-link" to={listPath}><ArrowLeft size={16} aria-hidden="true"/> All bookings</Link>}>
         <ResourceState resource={resource}>
             {booking && <div className="booking-overview">
                 {resource.error && <p className="form-problem" role="alert">{resource.error} Showing the last saved status.</p>}
-                <BookingStatus booking={booking} owner={owner}/>
+                <BookingStatus booking={booking} owner={owner} admin={admin}/>
                 <div className="booking-overview-grid">
                     <div className="booking-overview-main">
                         <section className="surface-card booking-information-card" aria-labelledby="booking-visit-title">
-                            <h2 id="booking-visit-title">{owner ? 'Visit details' : 'Your visit'}</h2>
-                            <VisitDetails booking={booking} booker={owner ? booking.booker : null}/>
+                            <h2 id="booking-visit-title">{management ? 'Visit details' : 'Your visit'}</h2>
+                            <VisitDetails booking={booking} booker={management ? booking.booker : null}/>
                             {booking.notes && <div className="booking-host-note">
                                 <h3>Notes for the host</h3>
                                 <p className="pre-wrap">{booking.notes}</p>
@@ -268,7 +316,7 @@ function BookingDetailView({id, owner}) {
                                 </>}
                                 {canComplete && <button className="button-primary" type="button" disabled={mutation.pending}
                                     onClick={() => apply('complete', {})}>Mark completed</button>}
-                                <Link className="button-secondary" to={workspacePath({id: booking.workspaceId})}>View workspace</Link>
+                                {!management && <Link className="button-secondary" to={workspacePath({id: booking.workspaceId})}>View workspace</Link>}
                                 {canCancel && <button className="button-quiet booking-cancel-action" type="button"
                                     disabled={mutation.pending} onClick={() => openAction('cancel')}>
                                     {booking.status === 'pending' ? 'Cancel request' : 'Cancel booking'}

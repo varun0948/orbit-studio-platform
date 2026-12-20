@@ -5,11 +5,14 @@ import {useAuth} from '../context/authContext.js';
 import {apiRequest, errorMessage} from '../lib/api.js';
 import {dashboardPathFor, safeReturnTo} from '../lib/routes.js';
 import {brandName} from '../lib/siteDetails.js';
+import {defaultTerms} from '../lib/websiteSettings.js';
+import useWebsiteSettings from '../hooks/useWebsiteSettings.js';
 import PasswordInput from '../component/PasswordInput.jsx';
 import AuthShowcase from '../component/AuthShowcase.jsx';
 import './Auth.css';
 
 function SignupTerms({disabled}) {
+    const settings = useWebsiteSettings();
     const dialog = useRef(null);
     const id = useId();
     const checkboxId = id + '-consent';
@@ -32,14 +35,10 @@ function SignupTerms({disabled}) {
             </div>
             <dialog id={dialogId} ref={dialog} className="signup-terms-dialog" aria-labelledby={titleId}>
                 <div>
-                    <p className="eyebrow">Draft for local use</p>
+                    {!settings && <p className="eyebrow">Draft for local use</p>}
                     <h2 id={titleId}>Terms and Conditions</h2>
-                    <ul>
-                        <li>Use accurate contact details and keep your sign-in credentials private.</li>
-                        <li>A booking request needs the space owner's approval. Check My Bookings for confirmation before visiting.</li>
-                        <li>Follow the opening hours and any house rules shown on the workspace listing.</li>
-                        <li>Use My Bookings to review your requests and cancel when that option is available.</li>
-                    </ul>
+                    {settings ? <p className="pre-wrap">{settings.terms}</p>
+                        : <ul>{defaultTerms.map(term => <li key={term}>{term}</li>)}</ul>}
                     <button type="button" className="button-secondary" onClick={() => dialog.current.close()} autoFocus>
                         Close
                     </button>

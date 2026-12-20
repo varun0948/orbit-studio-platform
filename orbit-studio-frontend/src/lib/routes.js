@@ -40,7 +40,7 @@ export function safeReturnTo(value, fallback = '/account') {
 }
 
 const adminPages = new Set([
-    adminDashboardPath, '/admin/live-workspaces', '/admin/owners', '/admin/workspaces', '/admin/amenities', '/admin/users', '/admin/support',
+    adminDashboardPath, '/admin/live-workspaces', '/admin/owners', '/admin/workspaces', '/admin/amenities', '/admin/users', '/admin/support', '/admin/bookings', '/admin/settings',
 ]);
 
 export function safeAdminReturnTo(value) {
@@ -48,14 +48,14 @@ export function safeAdminReturnTo(value) {
     const pathname = path.split(/[?#]/, 1)[0];
     const route = pathname.toLowerCase().replace(/\/+$/, '');
     if (route === '/admin') return adminDashboardPath + path.slice(pathname.length);
-    return adminPages.has(route) ? path : adminDashboardPath;
+    return adminPages.has(route) || /^\/admin\/bookings\/[^/]+$/.test(route) ? path : adminDashboardPath;
 }
 
 export function safeOwnerReturnTo(value) {
     const path = safeReturnTo(value, ownerDashboardPath);
     const pathname = path.split(/[?#]/, 1)[0];
     if (/^\/owner\/?$/i.test(pathname)) return ownerDashboardPath + path.slice(pathname.length);
-    const ownerPage = /^\/owner\/(?:dashboard|profile|(?:bookings|inquiries)(?:\/[^/]+)?|workspaces(?:\/new|\/[^/]+\/(?:edit|schedule))?)\/?$/i;
+    const ownerPage = /^\/owner\/(?:dashboard|profile|gallery|about-us|plans(?:\/[^/]+)?|(?:bookings|inquiries)(?:\/[^/]+)?|workspaces(?:\/new|\/[^/]+\/(?:edit|schedule))?)\/?$/i;
     return ownerPage.test(pathname) ? path : ownerDashboardPath;
 }
 

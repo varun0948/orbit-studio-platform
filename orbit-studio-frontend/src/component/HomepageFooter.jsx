@@ -5,7 +5,7 @@ import {launchLocations} from '../lib/workspaceLocations.js';
 import '../App.css';
 
 const groups = [
-    {title: 'Navigation', links: [['/', 'Home'], ['/about-us', 'About us'], ['/plans', 'Plans we offer'], ['/locations', 'Locations'], ['/gallery', 'Gallery'], ['/#how-it-works', 'How it works'], ['/#testimonials', 'Client testimonials'], ['/request-tour?type=general', 'Contact us']]},
+    {title: 'Navigation', links: [['/', 'Home'], ['/about-us', 'About us'], ['/plans', 'Plans we offer'], ['/locations', 'Locations'], ['/gallery', 'Gallery'], ['/#how-it-works', 'How it works'], ['/#testimonials', 'Client testimonials'], ['/request-tour?type=general', 'Contact us'], ['/policies', 'Policies']]},
     {title: 'Plans', links: [['/plans/shared-desks', 'Shared desks'], ['/plans/private-cabins', 'Private cabins'], ['/plans/teams', 'Team workspaces'], ['/plans/quiet', 'Quiet workspaces'], ['/plans/meeting-rooms', 'Meeting rooms'], ['/plans/workshops', 'Workshop rooms'], ...launchLocations.map(({id, locality}) => ['/plans/' + id, locality + ' spaces'])]},
     {title: 'Services', links: [['/workspaces', 'Find a workspace'], ['/request-tour', 'Book a tour'], ['/become-an-owner', 'List your workspace'], ['/perks', 'Perks'], ['/amenities', 'Amenities'], ['/account', 'Your account'], ['/login', 'Sign in'], ['/register', 'Create an account']]},
 ];
@@ -17,8 +17,10 @@ function scrollToTop(event) {
     requestAnimationFrame(() => window.scrollTo({top: 0}));
 }
 
-export default function HomepageFooter() {
+export default function HomepageFooter({settings}) {
     const location = useLocation();
+    const email = settings?.contactEmail ?? siteDetails.email;
+    const phone = settings?.contactPhone ?? siteDetails.phone;
     const website = siteDetails.website ? siteDetails.website.startsWith('https://') || siteDetails.website.startsWith('http://') ? siteDetails.website : `https://${siteDetails.website}` : '';
     const isCurrent = to => to.includes('#') ? location.pathname + location.hash === to : location.pathname === to;
     return <footer id="site-footer" className="ref-footer">
@@ -28,8 +30,8 @@ export default function HomepageFooter() {
                 <p>Shared desks, private cabins, and meeting rooms in Ahmedabad.</p>
                 <div className="ref-footer-contact-grid">
                     <div><h2>Contact us</h2>
-                        {siteDetails.email ? <a className="ref-footer-contact" href={`mailto:${siteDetails.email}`}><Mail size={17} aria-hidden="true"/><span className="ref-footer-link-label">{siteDetails.email}</span></a> : <Link className="ref-footer-contact" to="/request-tour?type=general"><Mail size={17} aria-hidden="true"/><span className="ref-footer-link-label">Send an inquiry</span></Link>}
-                        {siteDetails.phone ? <a className="ref-footer-contact" href={`tel:${siteDetails.phone.replace(/[\s()-]/g, '')}`}><Phone size={17} aria-hidden="true"/><span className="ref-footer-link-label">{siteDetails.phone}</span></a> : <Link className="ref-footer-contact" to="/request-tour"><CalendarDays size={17} aria-hidden="true"/><span className="ref-footer-link-label">Book a tour</span></Link>}
+                        {email ? <a className="ref-footer-contact" href={'mailto:' + encodeURIComponent(email).replaceAll('%40', '@')}><Mail size={17} aria-hidden="true"/><span className="ref-footer-link-label">{email}</span></a> : <Link className="ref-footer-contact" to="/request-tour?type=general"><Mail size={17} aria-hidden="true"/><span className="ref-footer-link-label">Send an inquiry</span></Link>}
+                        {phone ? <a className="ref-footer-contact" href={`tel:${phone.replace(/[\s()-]/g, '')}`}><Phone size={17} aria-hidden="true"/><span className="ref-footer-link-label">{phone}</span></a> : <Link className="ref-footer-contact" to="/request-tour"><CalendarDays size={17} aria-hidden="true"/><span className="ref-footer-link-label">Book a tour</span></Link>}
                     </div>
                     <div><h2>Website</h2>{website ? <a className="ref-footer-contact" href={website}><Globe size={17} aria-hidden="true"/><span className="ref-footer-link-label">{siteDetails.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span></a> : <Link className="ref-footer-contact" to="/"><Globe size={17} aria-hidden="true"/><span className="ref-footer-link-label">Explore {brandName}</span></Link>}</div>
                 </div>

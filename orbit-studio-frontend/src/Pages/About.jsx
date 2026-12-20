@@ -1,3 +1,4 @@
+import {useAuth} from '../context/authContext.js';
 import {useEffect, useRef, useState} from 'react';
 import {
     ArrowRight, CalendarDays, Clock3, DoorOpen, LayoutGrid, MapPin, Wifi,
@@ -120,6 +121,8 @@ function AboutFacts() {
 }
 
 export default function About() {
+    const {portal} = useAuth();
+    const owner = portal === 'owner';
     const pageRef = useRef(null);
     useScrollReveal(pageRef);
 
@@ -206,8 +209,8 @@ export default function About() {
                     <p className="about-copy" data-reveal>{brandName} helps people answer those questions and gives
                         local hosts a place to show what makes their spaces useful. Compare listings, ask a question, or
                         request a booking in the same place.</p>
-                    <Link className="about-text-link" to="/locations" data-reveal>Explore locations <ArrowRight
-                        size={17} aria-hidden="true"/></Link>
+                    {!owner && <Link className="about-text-link" to="/locations" data-reveal>Explore locations <ArrowRight
+                        size={17} aria-hidden="true"/></Link>}
                 </section>
             </div>
 
@@ -225,7 +228,7 @@ export default function About() {
                     </figure>
                 </section>
 
-                <section className="page-wrap about-visit" aria-labelledby="about-visit-title">
+                {!owner && <section className="page-wrap about-visit" aria-labelledby="about-visit-title">
                     <div data-reveal>
                         <p className="about-kicker">Visit a workspace</p>
                         <h2 id="about-visit-title">See a workspace for yourself.</h2>
@@ -237,7 +240,7 @@ export default function About() {
                                                                                                          aria-hidden="true"/></Link>
                         <Link className="button-secondary" to="/request-tour">Book a tour</Link>
                     </div>
-                </section>
+                </section>}
             </div>
             <section className="page-wrap about-vision" aria-labelledby="about-vision-title">
                 <div className="about-vision-copy" data-reveal>

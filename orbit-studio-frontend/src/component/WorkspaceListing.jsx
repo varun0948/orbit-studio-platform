@@ -1,6 +1,7 @@
 import {ArrowDown, ArrowLeft, ArrowUpRight, Clock3, MapPin, Ruler, UsersRound} from 'lucide-react';
 import {useState} from 'react';
 import {Link} from 'react-router';
+import {useAuth} from '../context/authContext.js';
 import {bookingTime, bookingZoneName} from '../lib/bookingSchedule.js';
 import {isSampleWorkspace, money, styles, types, workspaceDisplayName} from '../lib/workspace.js';
 import BookingPanel from './BookingPanel.jsx';
@@ -46,6 +47,8 @@ function OpeningHours({weeklyHours, timeZone}) {
 }
 
 export default function WorkspaceListing({workspace, catalogPath, questionPath}) {
+    const {user, status} = useAuth();
+    const mayBook = status === 'unauthenticated' || (user?.accountRole ?? user?.role) === 'user';
     const isDemo = isSampleWorkspace(workspace);
     const name = workspaceDisplayName(workspace);
     const workStyles = (workspace.workStyles ?? []).map(style => styles[style]).filter(Boolean);
@@ -74,9 +77,9 @@ export default function WorkspaceListing({workspace, catalogPath, questionPath})
                         <p className="listing-location"><MapPin size={18} aria-hidden="true"/> {location}</p>
                     </div>
                     <div className="listing-actions">
-                        <a className="button-primary" href="#workspace-booking">
+                        {mayBook && <a className="button-primary" href="#workspace-booking">
                             Check availability <ArrowDown size={17} aria-hidden="true"/>
-                        </a>
+                        </a>}
                         <Link className="listing-question" to={questionPath}>Ask a question</Link>
                     </div>
                 </header>
@@ -107,7 +110,7 @@ export default function WorkspaceListing({workspace, catalogPath, questionPath})
                     {workspace.houseRules && <a href="#listing-rules">House rules</a>}
                 </nav>
 
-                <div className="listing-columns">
+                <div className={mayBook ? "listing-columns" : undefined}>
                     <div className="listing-main">
                         <WorkspaceGallery workspace={workspace} isDemo={isDemo}/>
 
@@ -148,10 +151,10 @@ export default function WorkspaceListing({workspace, catalogPath, questionPath})
                         </section>}
                     </div>
 
-                    <aside className="surface-card listing-booking" id="workspace-booking" tabIndex={-1}
+                    {mayBook && <aside className="surface-card listing-booking" id="workspace-booking" tabIndex={-1}
                         aria-labelledby="listing-booking-title">
                         <BookingPanel workspace={workspace}/>
-                    </aside>
+                    </aside>}
                 </div>
             </div>
         </main>

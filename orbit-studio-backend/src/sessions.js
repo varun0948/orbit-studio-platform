@@ -26,6 +26,7 @@ if (!/^[a-f0-9]{64}$/i.test(jwtSecret ?? '')) {
 export function authUser(user) {
     const { id, full_name, email, role, email_verified_at, preferred_city, preferred_locality } = user;
     const data = { id: String(id), full_name, email, role, email_verified: Boolean(email_verified_at) };
+    if (user.accountRole && user.accountRole !== role) data.accountRole = user.accountRole;
     if (preferred_city) data.preferredLocation = { city: preferred_city, locality: preferred_locality };
     return data;
 }
@@ -125,7 +126,7 @@ export async function resolveSession(req, portal) {
     const account = rows[0];
     if (!account || (portal === 'member' ? account.role === 'admin' : account.role !== databaseRole(portal))) return null;
     // An existing member session retains member permissions after owner approval.
-    return portal === 'member' ? { ...account, role: 'user' } : account;
+    return portal === 'member' ? { ...account, role: 'user', accountRole: account.role } : account;
 }
 
 export async function revokeSession(req, portal) {

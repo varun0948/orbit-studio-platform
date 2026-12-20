@@ -52,6 +52,8 @@ export async function scopedBooking(client, id, actor, scope, { lock = false } =
     const permission = {
         requester: 'b.customer_id = $2',
         owner: 'w.owner_id = $2',
+        admin: `EXISTS (SELECT 1 FROM public.users a WHERE a.id = $2
+            AND a.role = 'admin' AND a.account_status = 'active')`,
         personal: actor.role === 'space_owner' ? '(b.customer_id = $2 OR w.owner_id = $2)' : 'b.customer_id = $2',
     };
     const { rows: [booking] } = await client.query(`
@@ -92,6 +94,10 @@ async function requireInventory(client, workspace, search) {
 
 export async function createBooking(client, body, actor) {
     only(body, ['workspaceId', 'startAt', 'endAt', 'partySize', 'quotedTotalMinor', 'notes', 'searchId']);
+    const { rowCount } = await client.query(`
+        SELECT id FROM public.users WHERE id = $1 AND role = 'user' AND account_status = 'active' FOR SHARE
+    `, [actor.id]);
+    if (!rowCount) throw new ApiError(403, 'BOOKING_ROLE_REQUIRED', 'Only active user accounts can book a workspace.');
     if (!isId(body.workspaceId)) throw invalid('workspaceId', 'Choose a workspace.');
     const partySize = integer(body.partySize, 'partySize', 1, maxCapacity);
     const expected = integer(body.quotedTotalMinor, 'quotedTotalMinor', 0, Number.MAX_SAFE_INTEGER);
