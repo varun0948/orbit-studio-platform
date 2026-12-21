@@ -2,6 +2,7 @@ import {useId} from 'react';
 import {ArrowLeft, ArrowRight, CircleCheck, KeyRound, Mail} from 'lucide-react';
 import {Link, useLocation, useNavigate} from 'react-router';
 import PasswordInput from '../component/PasswordInput.jsx';
+import {rememberStaffPortal} from '../context/staffTab.js';
 import useMutation from '../hooks/useMutation.js';
 import {safeOwnerReturnTo, safeReturnTo} from '../lib/routes.js';
 import {brandName} from '../lib/siteDetails.js';
@@ -242,6 +243,7 @@ export default function AccountEmail({reset = false}) {
     }
 
     function finishSignup({portal: verifiedPortal}) {
+        if (verifiedPortal === 'member') rememberStaffPortal(null);
         const destination = verifiedPortal === 'owner' ? safeOwnerReturnTo(from) : safeReturnTo(from);
         navigate(verifiedPortal === 'member' && /^\/(admin|owner)(?:[/?#]|$)/i.test(destination) ? '/account' : destination,
             {replace: true});

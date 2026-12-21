@@ -5,6 +5,7 @@ import {accountActivityPath, adminDashboardPath, ownerDashboardPath} from './lib
 import AppShell from './component/AppShell.jsx';
 import AdminShell from './component/AdminShell.jsx';
 import {GuestOnlyRoute, ProtectedRoute} from './component/RouteStates.jsx';
+import WorkspaceCatalogAccess from './component/WorkspaceCatalogAccess.jsx';
 import useNavigationScroll from './hooks/useNavigationScroll.js';
 import {brandName} from './lib/siteDetails.js';
 
@@ -23,6 +24,7 @@ const InquiryDetail = lazy(() => import('./Pages/InquiryDetail.jsx'));
 const MyInquiries = lazy(() => import('./Pages/MyInquiries.jsx'));
 const Support = lazy(() => import('./Pages/Support.jsx'));
 const Locations = lazy(() => import('./Pages/Locations.jsx'));
+const ContactUs = lazy(() => import('./Pages/ContactUs.jsx'));
 const Login = lazy(() => import('./Pages/Login.jsx'));
 const NotFound = lazy(() => import('./Pages/NotFound.jsx'));
 const OwnerApplication = lazy(() => import('./Pages/OwnerApplication.jsx'));
@@ -97,6 +99,7 @@ export default function App() {
                             <Route path="/admin/bookings" element={<Bookings key="admin"/>}/>
                             <Route path="/admin/bookings/:id" element={<BookingDetail/>}/>
                             <Route path="/admin/settings" element={<AdminWebsiteSettings/>}/>
+                            <Route path="/admin/contact-us" element={<ContactUs/>}/>
                             <Route path="/admin/support" element={<Support key="admin-support"/>}/>
                         </Route>
                     </Route>
@@ -119,9 +122,12 @@ export default function App() {
                         <Route path="/owner/plans/:planId" element={<PlanDetail/>}/>
                         <Route path="/owner/gallery" element={<Gallery/>}/>
                         <Route path="/owner/about-us" element={<About/>}/>
+                        <Route path="/owner/contact-us" element={<ContactUs/>}/>
                     </Route>
                 </Route>
-                <Route element={<AuthProvider key="member"><AppShell routeFallback={<RouteLoading/>}/></AuthProvider>}>
+                <Route element={<WorkspaceCatalogAccess>
+                    <AuthProvider key="member"><AppShell routeFallback={<RouteLoading/>}/></AuthProvider>
+                </WorkspaceCatalogAccess>}>
                     <Route index element={<Home/>}/>
                     <Route path="/about-us" element={<About/>}/>
                     <Route path="/policies" element={<WebsitePolicies/>}/>
@@ -134,6 +140,7 @@ export default function App() {
                     <Route path="/plans/:planId" element={<PlanDetail/>}/>
                     <Route path="/locations" element={<Locations/>}/>
                     <Route path="/gallery" element={<Gallery/>}/>
+                    <Route path="/contact-us" element={<ContactUs/>}/>
                     <Route path="/request-tour" element={<TourRequest/>}/>
                     <Route path="/become-an-owner" element={<OwnerApplication/>}/>
                     <Route path="/apply-owner" element={<Navigate to="/become-an-owner" replace/>}/>

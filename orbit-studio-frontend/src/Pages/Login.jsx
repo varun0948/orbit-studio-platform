@@ -2,6 +2,7 @@ import {useState} from 'react';
 import {LogIn, Mail} from 'lucide-react';
 import {Link, Navigate, useLocation, useNavigate} from 'react-router';
 import {useAuth} from '../context/authContext.js';
+import {rememberStaffPortal} from '../context/staffTab.js';
 import {brandName} from '../lib/siteDetails.js';
 import {apiRequest, errorMessage} from '../lib/api.js';
 import {dashboardPathFor, normalizedRole, safeAdminReturnTo, safeOwnerReturnTo, safeReturnTo} from '../lib/routes.js';
@@ -71,6 +72,7 @@ export default function Login({portal = 'member'}) {
                 : owner ? safeOwnerReturnTo(authState.from)
                     : safeReturnTo(authState.from, dashboardPathFor(data.user));
             form.reset();
+            if (portal === 'member') rememberStaffPortal(null);
             setAuthenticatedUser(data.user);
             navigate(destination, {replace: true});
         } catch (requestError) {

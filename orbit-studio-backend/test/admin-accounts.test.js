@@ -4,10 +4,9 @@ import { publishWorkspace, testApi } from './support.js';
 
 const { request, register } = await testApi();
 
-test('admin account changes are restricted, audited and revoke access immediately', async () => {
+test('admin account controls only change status and revoke access immediately', async () => {
     const [admin, owner, member] = await Promise.all([register('admin'), register('owner'), register()]);
     const workspace = await publishWorkspace(request, owner, admin);
-    const ownerPath = '/admin/users/' + owner.id;
     const change = (target, body, actor = admin) => request('/admin/users/' + target.id, {
         method: 'PATCH', cookie: actor.cookie, body,
     });
@@ -21,11 +20,17 @@ test('admin account changes are restricted, audited and revoke access immediatel
     assert.equal(Object.hasOwn(accounts.body.data[0], 'password_hash'), false);
 
     assert.equal((await request('/workspaces/' + workspace.id)).status, 200);
-    const suspended = await change(owner, { status: 'disabled' });
+    const suspended = await change(owner, { status: 'suspended' });
     assert.equal(suspended.status, 200);
-    assert.equal(suspended.body.data.status, 'disabled');
+    assert.equal(suspended.body.data.status, 'suspended');
+    assert.equal(suspended.body.data.role, 'owner');
     assert.equal((await request('/owner/auth/me', { cookie: owner.cookie })).status, 401);
     assert.equal((await request('/workspaces/' + workspace.id)).status, 404);
+    assert.equal((await change(owner, { status: 'disabled' })).body.data.status, 'disabled');
+    const disabledLogin = await request('/auth/owner/login', {
+        method: 'POST', body: { email: owner.email, password: owner.password },
+    });
+    assert.equal(disabledLogin.status, 401);
     assert.equal((await change(owner, { status: 'active' })).body.data.status, 'active');
     const ownerLogin = await request('/auth/owner/login', {
         method: 'POST', body: { email: owner.email, password: owner.password },
@@ -34,10 +39,9 @@ test('admin account changes are restricted, audited and revoke access immediatel
     assert.equal((await request('/owner/workspaces/' + workspace.id, { cookie: ownerLogin.cookie })).body.data.status, 'paused');
     assert.equal((await request('/owner/auth/me', { cookie: owner.cookie })).status, 401);
 
-    const promoted = await change(member, { role: 'owner' });
-    assert.equal(promoted.status, 200);
-    assert.equal(promoted.body.data.role, 'owner');
-    assert.equal((await request('/auth/me', { cookie: member.cookie })).status, 401);
+    assert.equal((await change(member, { role: 'owner' })).status, 400);
+    assert.equal((await change(member, { role: 'admin', status: 'disabled' })).status, 400);
+    assert.equal((await request('/auth/me', { cookie: member.cookie })).body.user.role, 'user');
     const activity = await request('/admin/activity?pageSize=50', { cookie: admin.cookie });
     assert.equal(activity.body.data.filter(event => event.eventType === 'user.access_updated').length, 3);
     assert.ok(activity.body.data.some(event => event.metadata?.pausedListings === 1));

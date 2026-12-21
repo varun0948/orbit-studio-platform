@@ -25,6 +25,7 @@ test('admin login resumes admin links and filters out member paths and login loo
     assert.equal(safeAdminReturnTo('/admin/dashboard?source=login'), '/admin/dashboard?source=login');
     assert.equal(safeAdminReturnTo('/admin/bookings/42?from=queue'), '/admin/bookings/42?from=queue');
     assert.equal(safeAdminReturnTo('/admin/settings'), '/admin/settings');
+    assert.equal(safeAdminReturnTo('/admin/contact-us'), '/admin/contact-us');
 });
 
 test('owner sign-in resumes owner pages and filters unrelated paths and loops', () => {
@@ -36,6 +37,7 @@ test('owner sign-in resumes owner pages and filters unrelated paths and loops', 
     assert.equal(safeOwnerReturnTo('/owner/plans/meeting-rooms'), '/owner/plans/meeting-rooms');
     assert.equal(safeOwnerReturnTo('/owner/gallery'), '/owner/gallery');
     assert.equal(safeOwnerReturnTo('/owner/about-us'), '/owner/about-us');
+    assert.equal(safeOwnerReturnTo('/owner/contact-us'), '/owner/contact-us');
     assert.equal(safeOwnerReturnTo('/owner/dashboard?tab=overview'), '/owner/dashboard?tab=overview');
     assert.equal(safeOwnerReturnTo('/OWNER/?source=bookmark#overview'), '/owner/dashboard?source=bookmark#overview');
     for (const path of ['/OWNER/LOGIN/', '/owner/register', '/admin/dashboard', '/account', '/owner/bookings/42/edit', '/ownership', '//example.com/owner']) {

@@ -2,6 +2,7 @@ import {useId, useRef, useState} from 'react';
 import {ArrowRight, Mail, UserRound} from 'lucide-react';
 import {Link, useLocation, useNavigate} from 'react-router';
 import {useAuth} from '../context/authContext.js';
+import {rememberStaffPortal} from '../context/staffTab.js';
 import {apiRequest, errorMessage} from '../lib/api.js';
 import {dashboardPathFor, safeReturnTo} from '../lib/routes.js';
 import {brandName} from '../lib/siteDetails.js';
@@ -116,6 +117,7 @@ export default function Register({owner = false}) {
 
             const destination = from || dashboardPathFor(data.user);
             form.reset();
+            rememberStaffPortal(null);
             setAuthenticatedUser(data.user);
             navigate(destination, {replace: true});
         } catch (requestError) {

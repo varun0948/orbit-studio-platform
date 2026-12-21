@@ -7,20 +7,16 @@ import useResource from '../hooks/useResource.js';
 import {when} from '../lib/workspace.js';
 
 const roleLabels = {user: 'User', owner: 'Space Owner', admin: 'Admin'};
-const statusLabels = {active: 'Active', disabled: 'Suspended'};
+const statusLabels = {active: 'Active', disabled: 'Deactivated', suspended: 'Suspended'};
+const statusActions = {active: 'Activate', disabled: 'Deactivate', suspended: 'Suspend'};
 
 function AccountRow({account, self, mutation, refresh}) {
-    const [role, setRole] = useState(account.role);
     const [status, setStatus] = useState(account.status);
-    const changed = role !== account.role || status !== account.status;
 
     async function save(event) {
         event.preventDefault();
-        const body = {};
-        if (role !== account.role) body.role = role;
-        if (status !== account.status) body.status = status;
         const result = await mutation.run('/api/admin/users/' + account.id, {
-            method: 'PATCH', body,
+            method: 'PATCH', body: {status},
         }, 'Account access updated.');
         if (result) refresh();
     }
@@ -33,21 +29,14 @@ function AccountRow({account, self, mutation, refresh}) {
         <p>{account.email}</p>
         <p>{statusLabels[account.status]} · Joined {when(account.createdAt)}</p>
         {self ? <p className="field-help">Your signed-in account</p> : <form className="stack-form" onSubmit={save}>
-            <div className="two-fields">
-                <label className="field-label">Role
-                    <select className="field-control" value={role} onChange={event => setRole(event.target.value)}>
-                        {Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </select>
-                </label>
-                <label className="field-label">Account status
-                    <select className="field-control" value={status} onChange={event => setStatus(event.target.value)}>
-                        {Object.entries(statusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </select>
-                </label>
-            </div>
-            {account.role === 'owner' && (role !== 'owner' || status === 'disabled') &&
-                <p className="field-help">Changing owner access pauses their published listings and listings under review.</p>}
-            <button className="button-primary" type="submit" disabled={!changed || mutation.pending}>Save access</button>
+            <label className="field-label">Account access
+                <select className="field-control" value={status} onChange={event => setStatus(event.target.value)}>
+                    {Object.entries(statusActions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+            </label>
+            {account.role === 'owner' && status !== 'active' && status !== account.status &&
+                <p className="field-help">Deactivating or suspending an owner pauses their published listings and listings under review.</p>}
+            <button className="button-primary" type="submit" disabled={status === account.status || mutation.pending}>Save status</button>
         </form>}
     </article>;
 }
@@ -78,7 +67,7 @@ export default function AdminAccounts() {
     }
 
     return <DashboardFrame admin eyebrow="Administration" title="Accounts"
-        intro="Find an account, update its role, or suspend and restore access.">
+        intro="Find an account and activate, deactivate, or suspend access.">
         <form key={params.toString()} className="queue-filters" onSubmit={applyFilters}>
             <label className="field-label">Name or email
                 <input className="field-control" type="search" name="search" maxLength={120} defaultValue={search}/>

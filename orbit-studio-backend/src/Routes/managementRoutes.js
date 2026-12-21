@@ -11,7 +11,7 @@ export const adminManagementRoutes = Router();
 
 const applicationStatus = ['pending', 'approved', 'rejected'];
 const roles = ['user', 'owner', 'admin'];
-const accountStatuses = ['active', 'disabled'];
+const accountStatuses = ['active', 'disabled', 'suspended'];
 const accountColumns = 'id, full_name, email, role, account_status, email_verified_at, created_at';
 
 function applicationData(row) {
@@ -90,10 +90,8 @@ adminManagementRoutes.patch('/users/:id', async (req, res) => {
     if (!isId(req.params.id)) throw notFound('Account not found.');
     const targetId = String(BigInt(req.params.id));
     if (targetId === req.account.id) throw new ApiError(409, 'SELF_ACCESS_CHANGE', 'Ask another administrator to change your access.');
-    only(req.body, ['role', 'status']);
-    const role = req.body.role === undefined ? null : databaseRole(choice(req.body.role, 'role', roles));
-    const status = req.body.status === undefined ? null : choice(req.body.status, 'status', accountStatuses);
-    if (!role && !status) throw invalid('role', 'Choose a role or account status to change.');
+    only(req.body, ['status']);
+    const status = choice(req.body.status, 'status', accountStatuses);
 
     const data = await transaction(async (client) => {
         const { rows } = await client.query(
@@ -107,21 +105,19 @@ adminManagementRoutes.patch('/users/:id', async (req, res) => {
         const current = rows.find(row => row.id === targetId);
         if (!current) throw notFound('Account not found.');
 
-        const nextRole = role ?? current.role;
-        const nextStatus = status ?? current.account_status;
-        if (nextRole === current.role && nextStatus === current.account_status) return managedAccount(current);
+        if (status === current.account_status) return managedAccount(current);
 
         const { rows: [updated] } = await client.query(`
-            UPDATE public.users SET role = $2, account_status = $3, updated_at = clock_timestamp()
+            UPDATE public.users SET account_status = $2, updated_at = clock_timestamp()
             WHERE id = $1 RETURNING ${accountColumns}
-        `, [targetId, nextRole, nextStatus]);
+        `, [targetId, status]);
         await client.query(`
             UPDATE public.sessions SET revoked_at = clock_timestamp()
             WHERE user_id = $1 AND revoked_at IS NULL
         `, [targetId]);
 
         let pausedListings = 0;
-        if (current.role === 'space_owner' && (nextRole !== 'space_owner' || nextStatus === 'disabled')) {
+        if (current.role === 'space_owner' && status !== 'active') {
             const paused = await client.query(`
                 UPDATE public.workspaces SET status = 'paused', review_reason = $2,
                     version = version + 1, updated_at = clock_timestamp()
@@ -133,8 +129,8 @@ adminManagementRoutes.patch('/users/:id', async (req, res) => {
         await audit(client, {
             actor: req.account, resource: 'user', id: targetId, event: 'user.access_updated',
             metadata: {
-                previousRole: memberRole(current.role), role: memberRole(nextRole),
-                previousStatus: current.account_status, status: nextStatus, pausedListings,
+                role: memberRole(current.role),
+                previousStatus: current.account_status, status, pausedListings,
             },
         });
         return managedAccount(updated);

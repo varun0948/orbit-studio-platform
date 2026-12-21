@@ -5,7 +5,7 @@ import {launchLocations} from '../lib/workspaceLocations.js';
 import '../App.css';
 
 const groups = [
-    {title: 'Navigation', links: [['/', 'Home'], ['/about-us', 'About us'], ['/plans', 'Plans we offer'], ['/locations', 'Locations'], ['/gallery', 'Gallery'], ['/#how-it-works', 'How it works'], ['/#testimonials', 'Client testimonials'], ['/request-tour?type=general', 'Contact us'], ['/policies', 'Policies']]},
+    {title: 'Navigation', links: [['/', 'Home'], ['/about-us', 'About us'], ['/plans', 'Plans we offer'], ['/locations', 'Locations'], ['/gallery', 'Gallery'], ['/#how-it-works', 'How it works'], ['/#testimonials', 'Client testimonials'], ['/contact-us', 'Contact us'], ['/policies', 'Policies']]},
     {title: 'Plans', links: [['/plans/shared-desks', 'Shared desks'], ['/plans/private-cabins', 'Private cabins'], ['/plans/teams', 'Team workspaces'], ['/plans/quiet', 'Quiet workspaces'], ['/plans/meeting-rooms', 'Meeting rooms'], ['/plans/workshops', 'Workshop rooms'], ...launchLocations.map(({id, locality}) => ['/plans/' + id, locality + ' spaces'])]},
     {title: 'Services', links: [['/workspaces', 'Find a workspace'], ['/request-tour', 'Book a tour'], ['/become-an-owner', 'List your workspace'], ['/perks', 'Perks'], ['/amenities', 'Amenities'], ['/account', 'Your account'], ['/login', 'Sign in'], ['/register', 'Create an account']]},
 ];

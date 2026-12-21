@@ -41,6 +41,7 @@ function PublicNav({pathname, isPlansPage, openDropdown, setOpen, closeDropdown}
         </NavDropdown>
         <NavLink to="/gallery" className={navClassName}>Gallery</NavLink>
         <NavLink to="/about-us" className={navClassName}>About us</NavLink>
+        <NavLink to="/contact-us" className={navClassName}>Contact us</NavLink>
     </>;
 }
 
@@ -163,6 +164,7 @@ export default function AppShell({routeFallback}) {
                             <NavLink to="/owner/plans" className={navClassName}>Plans we offer</NavLink>
                             <NavLink to="/owner/gallery" className={navClassName}>Gallery</NavLink>
                             <NavLink to="/owner/about-us" className={navClassName}>About us</NavLink>
+                            <NavLink to="/owner/contact-us" className={navClassName}>Contact us</NavLink>
                         </> : <PublicNav pathname={location.pathname} isPlansPage={isPlansPage}
                             openDropdown={openDropdown} setOpen={id => setDropdownState({key: location.key, id})}
                             closeDropdown={closeDropdown}/>}

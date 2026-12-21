@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import { AuthContext } from './authContext.js';
+import {rememberStaffPortal, staffPortalForTab} from './staffTab.js';
 import {apiRequest, ApiError, errorMessage} from '../lib/api.js';
 
 const portals = {
@@ -62,6 +63,7 @@ export default function AuthProvider({portal = 'member', children}) {
                 clearPrivateSessionState();
             }
 
+            if (!memberPortal) rememberStaffPortal(portal);
             identityRef.current = String(user.id);
 
             setSession({
@@ -73,6 +75,7 @@ export default function AuthProvider({portal = 'member', children}) {
             if (controller.signal.aborted) return;
 
             if (error instanceof ApiError && error.status === 401) {
+                if (staffPortalForTab() === portal) rememberStaffPortal(null);
                 identityRef.current = null;
                 setSession({
                     user: null,
@@ -92,7 +95,7 @@ export default function AuthProvider({portal = 'member', children}) {
                 requestRef.current = null;
             }
         }
-    }, [authPath, roles, memberPortal]);
+    }, [authPath, roles, memberPortal, portal]);
 
     useEffect(() => {
         // Session bootstrap synchronizes React with the server-side cookie.
@@ -123,6 +126,7 @@ export default function AuthProvider({portal = 'member', children}) {
             clearPrivateSessionState();
         }
 
+        if (!memberPortal) rememberStaffPortal(portal);
         identityRef.current = String(user.id);
         setLogout({status: 'idle', error: ''});
 
@@ -148,6 +152,7 @@ export default function AuthProvider({portal = 'member', children}) {
             requestRef.current = null;
             identityRef.current = null;
             if (memberPortal) clearPrivateSessionState();
+            if (staffPortalForTab() === portal) rememberStaffPortal(null);
             setSession({
                 user: null,
                 status: 'unauthenticated',

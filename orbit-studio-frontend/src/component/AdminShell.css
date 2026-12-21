@@ -187,18 +187,6 @@
     gap: 0.35rem 0.75rem;
 }
 
-.admin-shell-site-link {
-    display: inline-flex;
-    min-height: 2.75rem;
-    align-items: center;
-    gap: 0.3rem;
-    color: var(--color-forest);
-    font-size: 0.86rem;
-    font-weight: 650;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-}
-
 .admin-shell-signout.button-secondary {
     min-height: 2.75rem;
     padding: 0.45rem 0.85rem;

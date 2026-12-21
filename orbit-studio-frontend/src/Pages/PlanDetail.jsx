@@ -1,6 +1,6 @@
 import {useEffect} from 'react';
 import {ArrowLeft, ArrowRight, Check} from 'lucide-react';
-import {Link, NavLink, useParams} from 'react-router';
+import {Link, Navigate, NavLink, useParams} from 'react-router';
 import {useAuth} from '../context/authContext.js';
 import {brandName} from '../lib/siteDetails.js';
 import NotFound from './NotFound.jsx';
@@ -21,7 +21,7 @@ export default function PlanDetail() {
         return () => { document.title = previousTitle; };
     }, [plan]);
 
-    if (!plan) return <NotFound/>;
+    if (!plan) return owner ? <Navigate to={planPath} replace/> : <NotFound/>;
 
     return (
         <main id="main-content" className="plans-page plan-detail">

@@ -1,7 +1,7 @@
 import {Suspense, useRef, useState} from 'react';
 import {
-    Activity, ArrowUpRight, Building2, CalendarDays, ClipboardCheck, LayoutDashboard, LogOut,
-    Menu, MessageSquare, Settings, SlidersHorizontal, UserRoundCheck, UsersRound, X,
+    Activity, Building2, CalendarDays, ClipboardCheck, LayoutDashboard, LogOut,
+    Mail, Menu, MessageSquare, Settings, SlidersHorizontal, UserRoundCheck, UsersRound, X,
 } from 'lucide-react';
 import {Link, NavLink, Outlet, useLocation} from 'react-router';
 import {useAuth} from '../context/authContext.js';
@@ -20,6 +20,7 @@ const tools = [
     {to: '/admin/bookings', label: 'Bookings', Icon: CalendarDays},
     {to: '/admin/settings', label: 'Website settings', Icon: Settings},
     {to: '/admin/support', label: 'Help & support', Icon: MessageSquare},
+    {to: '/admin/contact-us', label: 'Contact us', Icon: Mail},
 ];
 
 export default function AdminShell({routeFallback}) {
@@ -70,9 +71,6 @@ export default function AdminShell({routeFallback}) {
                         <div><strong>{user.full_name}</strong><small>Administrator</small></div>
                     </div>
                     <div className="admin-shell-actions">
-                        <Link className="admin-shell-site-link" to="/">
-                            View public site <ArrowUpRight size={16} aria-hidden="true"/>
-                        </Link>
                         <button className="button-secondary admin-shell-signout" type="button"
                             disabled={logoutStatus === 'loading'} onClick={signOut}>
                             <LogOut size={16} aria-hidden="true"/> {logoutStatus === 'loading' ? 'Signing out…' : 'Sign out'}
