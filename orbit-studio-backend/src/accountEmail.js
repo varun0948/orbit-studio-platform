@@ -7,6 +7,7 @@ import {ApiError} from './http.js';
 import {audit} from './queries.js';
 import {authUser, issueSession, needsEmailVerification} from './sessions.js';
 import {
+    emailArtwork,
     otpEmailTemplate,
     passwordResetEmailTemplate,
 } from './Services/EmailTemplates.js';
@@ -363,7 +364,6 @@ export async function confirmSignupCode(email, code, req) {
 function signupCodeMessage(email, id, reference) {
     const {subject, minutes} = mail.verify;
     const code = verificationCode(id);
-
     return {
         channel: 'email',
         reference,
@@ -373,7 +373,8 @@ function signupCodeMessage(email, id, reference) {
 
 Enter it on the signup screen within ${minutes} minutes.
 If you did not request this, you can ignore this email.`,
-        html: otpEmailTemplate({code}),
+        html: otpEmailTemplate({code, minutes}),
+        attachments: emailArtwork('verify'),
     };
 }
 export async function pendingSignupMessage({ id, pendingSignupId, reference }) {
@@ -420,9 +421,8 @@ export async function accountEmailMessage({id, recipientId, reference}) {
 ${url}
 
 The link expires ${minutes} minutes after it was requested. If you did not request this, you can ignore this email.`,
-        html: passwordResetEmailTemplate({
-            resetUrl: url.toString(),
-        }),
+        html: passwordResetEmailTemplate({resetUrl: url.href, minutes}),
+        attachments: emailArtwork('reset'),
     };
 }
 

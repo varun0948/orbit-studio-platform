@@ -7,7 +7,8 @@ const {seedAhmedabad} = await import('../src/seedAhmedabad.js');
 
 test('the sample catalog publishes only Ahmedabad fixtures and preserves existing bookings', async () => {
     assert.equal((await seedAhmedabad({single: true})).created, 1);
-    const single = await request('/workspaces?pageSize=50');
+    const catalog = '/workspaces?launchLocationsOnly=true&pageSize=50';
+    const single = await request(catalog);
     assert.deepEqual(single.body.data.map(({slug}) => slug), ['bodakdev-daylight-desks']);
 
     const result = await seedAhmedabad();
@@ -55,7 +56,7 @@ test('the sample catalog publishes only Ahmedabad fixtures and preserves existin
     assert.equal((await request('/workspaces/' + oldListing.id)).status, 404);
     const stored = await pool.query('SELECT id, workspace_id, status FROM public.bookings WHERE id=$1', [booking.id]);
     assert.deepEqual(stored.rows, [booking]);
-    const published = await request('/workspaces?partySize=4&requiredAmenities=wifi&pageSize=50');
+    const published = await request(catalog + '&partySize=4&requiredAmenities=wifi');
     assert.equal(published.body.total, 4);
     for (const item of published.body.data) {
         assert.equal(item.isDemo, true);
@@ -68,7 +69,7 @@ test('the sample catalog publishes only Ahmedabad fixtures and preserves existin
 
     assert.equal((await seedAhmedabad({single: true})).updatedVisibility, 3);
     assert.equal((await seedAhmedabad({single: true})).updatedVisibility, 0);
-    assert.equal((await request('/workspaces')).body.total, 1);
+    assert.equal((await request(catalog)).body.total, 1);
     assert.equal((await seedAhmedabad()).updatedVisibility, 3);
-    assert.equal((await request('/workspaces')).body.total, 4);
+    assert.equal((await request(catalog)).body.total, 4);
 });

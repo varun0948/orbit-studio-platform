@@ -72,15 +72,17 @@ test('public signup verifies the email and signs in once without a separate logi
     assert.deepEqual((await delivery()).body, {state: 'delayed'});
     assert.equal((await post('email-verification/request', {email}, blocked.cookie)).status, 202);
     let verificationHtml;
-    const processed = await dispatchOutbox({send: async message => {
+    const processed = await dispatchOutbox({scope: 'account', send: async message => {
         if (message.to === email) verificationHtml = message.html;
         return deliver(message);
     }});
     assert.ok(processed.captured);
     assert.deepEqual((await delivery()).body, {state: 'captured'});
     const code = await capturedCode(email);
-    assert.ok(verificationHtml?.includes('YOUR VERIFICATION CODE'), 'The email includes the designed HTML template');
-    assert.ok(verificationHtml.includes(code), 'Both versions of the email contain the same code');
+    assert.match(verificationHtml ?? '', />Email Verification<\/h1>/);
+    const selectableCode = /class="orbit-otp"[^>]*>(\d{6})<\/strong>/.exec(verificationHtml);
+    assert.equal(selectableCode?.[1], code, 'The six digits are one selectable text value');
+    assert.doesNotMatch(verificationHtml, /\bhref=/, 'Copying the OTP stays in the email');
     const wrongCode = code === '000000' ? '000001' : '000000';
     assert.equal((await post('password-reset/confirm', {token: code, password})).status, 400);
     assert.equal((await post('email-verification/confirm', {email, code})).status, 403);
@@ -161,7 +163,7 @@ test('signup code expires, limits guesses and can be replaced after the resend c
     const registration = await post('register', {full_name: 'OTP expiry fixture', email, password, termsAccepted: true});
     assert.equal(registration.status, 202);
     const {cookie} = registration;
-    await dispatchOutbox();
+    await dispatchOutbox({scope: 'account'});
     const code = await capturedCode(email);
     await pool.query(`
         UPDATE public.pending_signups SET code_issued_at = clock_timestamp() - interval '11 minutes',
@@ -171,7 +173,7 @@ test('signup code expires, limits guesses and can be replaced after the resend c
 
     const resend = () => post('email-verification/request', {email}, cookie);
     assert.equal((await resend()).status, 202);
-    await dispatchOutbox();
+    await dispatchOutbox({scope: 'account'});
     const latestCode = await capturedCode(email);
     const wrongCode = latestCode === '000000' ? '000001' : '000000';
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -186,7 +188,7 @@ test('signup code expires, limits guesses and can be replaced after the resend c
         UPDATE public.pending_signups SET code_issued_at = clock_timestamp() - interval '2 minutes' WHERE email = $1
     `, [email]);
     assert.equal((await resend()).status, 202);
-    await dispatchOutbox();
+    await dispatchOutbox({scope: 'account'});
     const newCode = await capturedCode(email);
     assert.equal((await post('email-verification/confirm', {email, code: newCode}, cookie)).status, 200);
 });
@@ -197,13 +199,13 @@ test('a pending signup must finish verification before a password reset can be s
     const registration = await post('register', {full_name: 'Pending reset fixture', email, password, termsAccepted: true});
     assert.equal(registration.status, 202);
     assert.equal((await post('password-reset/request', {email})).status, 202);
-    await dispatchOutbox();
+    await dispatchOutbox({scope: 'account'});
     const {rows} = await pool.query('SELECT subject FROM public.notification_captures WHERE recipient = $1', [email]);
     assert.deepEqual(rows, [{subject: 'Your Orbit Studio verification code'}]);
     const code = await capturedCode(email);
     assert.equal((await post('email-verification/confirm', {email, code}, registration.cookie)).status, 200);
     assert.equal((await post('password-reset/request', {email})).status, 202);
-    await dispatchOutbox();
+    await dispatchOutbox({scope: 'account'});
     assert.ok((await capturedResetLink(email)).get('token'));
 });
 
@@ -222,7 +224,7 @@ test('the three portals receive one-use reset links and stale passwords and sess
         const requestReset = await post('password-reset/request', {email: account.email});
         assert.equal(requestReset.status, unknown.status);
         assert.deepEqual(requestReset.body, unknown.body);
-        await dispatchOutbox();
+        await dispatchOutbox({scope: 'account'});
         const link = await capturedResetLink(account.email);
         assert.equal(link.get('portal'), portal);
         const token = link.get('token');
@@ -245,7 +247,7 @@ test('the three portals receive one-use reset links and stale passwords and sess
 test('expired links fail even after their email was captured', async () => {
     const account = await register();
     await post('password-reset/request', {email: account.email});
-    await dispatchOutbox();
+    await dispatchOutbox({scope: 'account'});
     const link = await capturedResetLink(account.email);
     await pool.query(`
         UPDATE public.account_email_challenges

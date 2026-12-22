@@ -66,7 +66,7 @@ function smtpError(error) {
     return new SmtpError('provider_delivery_unknown');
 }
 
-export async function sendEmail({ reference, to, subject, body, html }) {
+export async function sendEmail({ reference, to, subject, body, html, attachments }) {
     try {
         const { transporter, host, from } = smtpConnection();
 
@@ -81,6 +81,7 @@ export async function sendEmail({ reference, to, subject, body, html }) {
             subject,
             text: body,
             ...(html && { html }),
+            ...(attachments?.length && { attachments }),
             messageId,
             ...(host.toLowerCase() === 'smtp.resend.com' && {
                 headers: { 'Resend-Idempotency-Key': reference },

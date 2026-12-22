@@ -63,6 +63,11 @@ async function sendEmail(message, fetcher) {
             subject: message.subject,
             text: message.body,
             ...(message.html && { html: message.html }),
+            ...(message.attachments?.length && {
+                attachments: message.attachments.map(({filename, content, contentType, cid}) => ({
+                    filename, content: content.toString('base64'), content_type: contentType, content_id: cid,
+                })),
+            }),
         }),
     }, fetcher);
     const data = await response.json().catch(() => null);
